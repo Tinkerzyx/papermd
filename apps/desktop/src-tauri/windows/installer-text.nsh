@@ -73,3 +73,24 @@ Function .onInstFailed
     SetErrorLevel $OMD_EXIT
   ${EndIf}
 FunctionEnd
+
+; The default NSIS association macro replaces extension defaults. The Windows
+; config disables it so existing editors remain selectable and unchanged.
+!define PAPERMD_CLASS "PaperMd.Markdown"
+!define PAPERMD_CLASSES "Software\Classes"
+
+!macro NSIS_HOOK_POSTINSTALL
+  WriteRegStr HKCU "${PAPERMD_CLASSES}\${PAPERMD_CLASS}" "" "PaperMd Markdown Document"
+  WriteRegStr HKCU "${PAPERMD_CLASSES}\${PAPERMD_CLASS}\DefaultIcon" "" '$\"$INSTDIR\${MAINBINARYNAME}.exe$\",0'
+  WriteRegStr HKCU "${PAPERMD_CLASSES}\${PAPERMD_CLASS}\shell\open\command" "" '$\"$INSTDIR\${MAINBINARYNAME}.exe$\" $\"%1$\"'
+  WriteRegStr HKCU "${PAPERMD_CLASSES}\.md\OpenWithProgids" "${PAPERMD_CLASS}" ""
+  WriteRegStr HKCU "${PAPERMD_CLASSES}\.markdown\OpenWithProgids" "${PAPERMD_CLASS}" ""
+  WriteRegStr HKCU "${PAPERMD_CLASSES}\.mdx\OpenWithProgids" "${PAPERMD_CLASS}" ""
+!macroend
+
+!macro NSIS_HOOK_PREUNINSTALL
+  DeleteRegValue HKCU "${PAPERMD_CLASSES}\.md\OpenWithProgids" "${PAPERMD_CLASS}"
+  DeleteRegValue HKCU "${PAPERMD_CLASSES}\.markdown\OpenWithProgids" "${PAPERMD_CLASS}"
+  DeleteRegValue HKCU "${PAPERMD_CLASSES}\.mdx\OpenWithProgids" "${PAPERMD_CLASS}"
+  DeleteRegKey HKCU "${PAPERMD_CLASSES}\${PAPERMD_CLASS}"
+!macroend
