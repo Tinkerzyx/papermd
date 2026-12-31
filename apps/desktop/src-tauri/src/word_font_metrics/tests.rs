@@ -155,7 +155,7 @@ fn wire_contract_uses_camel_case_for_all_variant_fields() {
     .contains("requestedFamily"));
 }
 
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", windows))]
 #[test]
 fn resolves_installed_fonts_and_never_substitutes_a_missing_family() {
     let known = resolve("Times New Roman");
@@ -195,7 +195,7 @@ fn predicts_word_mac_holdout_sizes_without_refitting() {
     }
 }
 
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", windows))]
 #[test]
 #[ignore = "requires locally installed FangSong and Times New Roman faces"]
 fn installed_calibration_fonts_resolve_to_verified_metrics() {
@@ -215,6 +215,40 @@ fn installed_calibration_fonts_resolve_to_verified_metrics() {
                 assert_eq!(actual, source);
             }
             missing => panic!("{missing:?}"),
+        }
+    }
+}
+
+#[cfg(windows)]
+#[test]
+#[ignore = "requires the Simplified Chinese supplemental font families"]
+fn windows_word_calibration_matches_english_and_localized_family_names() {
+    for (english, localized) in [("FangSong", "仿宋"), ("SimSun", "宋体"), ("SimHei", "黑体")]
+    {
+        for name in [english, localized] {
+            let metric = resolve_cached(name);
+            println!("{}", serde_json::to_string(&metric).unwrap());
+            match metric {
+                FontMetricOutcome::Resolved {
+                    family,
+                    single_line_em,
+                    cjk_adjusted,
+                    ..
+                } => {
+                    assert_eq!(family, english);
+                    assert!(cjk_adjusted);
+                    for (size, pitches) in [
+                        (12.0, [15.563, 23.343, 31.133]),
+                        (14.0, [18.153, 27.233, 36.313]),
+                        (15.0, [19.453, 29.183, 38.913]),
+                    ] {
+                        for (factor, pitch) in [1.0, 1.5, 2.0].into_iter().zip(pitches) {
+                            assert!((single_line_em * size * factor - pitch).abs() < 0.1);
+                        }
+                    }
+                }
+                other => panic!("{other:?}"),
+            }
         }
     }
 }

@@ -44,8 +44,9 @@ The per-window `auth_scope` contract in *Subsystem Contracts* below is the curre
 
 - **Word font metrics (`word_font_metrics.rs`):** Accept at most two family names,
   never font paths. macOS resolves exact regular faces through CoreText and fixed
-  OS font-library directories, returning bounded scalar metadata only; a missing
-  family is unavailable, never a silent Helvetica substitution. Work runs off the
+  OS font-library directories. Windows uses the DirectWrite system collection,
+  with no substitution for missing families. Both return bounded scalar metadata
+  only and release native table handles before returning. Work runs off the
   main thread and successful results have a bounded process cache. Other platforms
   explicitly report unavailable and retain browser typography. The CJK
   compatibility rule uses gap-free `hhea` ascent/descent times 1.3 for faces

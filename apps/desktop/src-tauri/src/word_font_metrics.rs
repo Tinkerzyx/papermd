@@ -1,6 +1,8 @@
 //! Read-only font metadata. Family names never authorize renderer-selected paths.
 use serde::Serialize;
 
+#[cfg(windows)]
+mod directwrite;
 #[cfg(target_os = "macos")]
 mod macos;
 #[cfg(test)]
@@ -9,10 +11,10 @@ mod tests;
 const MAX_FAMILIES: usize = 2;
 const MAX_FAMILY_CHARS: usize = 128;
 const METRIC_CACHE_ENTRIES: usize = 32;
-#[cfg(any(target_os = "macos", test))]
+#[cfg(any(target_os = "macos", windows, test))]
 const CJK_CODE_PAGES: u32 = (1 << 17) | (1 << 18) | (1 << 19) | (1 << 20);
-// Native Word for Mac probes: gap-free hhea metrics for CJK faces.
-#[cfg(any(target_os = "macos", test))]
+// Native Word for Mac and Windows probes: gap-free hhea metrics for CJK faces.
+#[cfg(any(target_os = "macos", windows, test))]
 const CJK_HEIGHT_FACTOR: f64 = 1.3;
 
 #[derive(Clone, Debug, Serialize)]
@@ -87,7 +89,9 @@ fn validate_families(families: &[String]) -> Result<(), String> {
 fn resolve(name: &str) -> FontMetricOutcome {
     #[cfg(target_os = "macos")]
     let result = macos::resolve(name);
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(windows)]
+    let result = directwrite::resolve(name);
+    #[cfg(not(any(target_os = "macos", windows)))]
     let result: Result<FontMetricOutcome, String> =
         Err("Word font metrics are not available on this platform".into());
     result.unwrap_or_else(|reason| FontMetricOutcome::Unavailable {
@@ -96,7 +100,7 @@ fn resolve(name: &str) -> FontMetricOutcome {
     })
 }
 
-#[cfg(any(target_os = "macos", test))]
+#[cfg(any(target_os = "macos", windows, test))]
 #[derive(Debug)]
 struct FontTables {
     em: u16,
@@ -107,7 +111,7 @@ struct FontTables {
     cjk: bool,
 }
 
-#[cfg(any(target_os = "macos", test))]
+#[cfg(any(target_os = "macos", windows, test))]
 impl FontTables {
     fn parse(head: &[u8], hhea: &[u8], os2: &[u8]) -> Result<Self, String> {
         fn u16_at(bytes: &[u8], at: usize) -> Result<u16, String> {
