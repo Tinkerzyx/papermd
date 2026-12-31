@@ -9,7 +9,9 @@
 - `AboutContent.tsx` supplies both the last Preferences tab and `AboutDialog`.
   Keep the upstream identity separate from the PaperMd product name. After
   dependency changes, run `python3 scripts/collect-licenses.py` at the repository
-  root with the installed workspace and macOS Cargo cache. The local notice
+  root with the installed workspace and both Cargo targets cached via
+  `cargo fetch --locked --manifest-path apps/desktop/src-tauri/Cargo.toml
+  --target aarch64-apple-darwin --target x86_64-pc-windows-msvc`. The local notice
   inventory is loaded on demand and bundled alongside the original terms.
 - PaperMd omits the update adapter. The updater contracts below apply only to
   hosts that explicitly supply one. The local build has no release channel.
