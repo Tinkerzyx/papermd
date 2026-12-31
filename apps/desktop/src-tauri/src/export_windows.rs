@@ -93,7 +93,13 @@ fn capture_png(
     spec: &ExportSpec,
     probe: &Probe,
 ) -> Result<Vec<u8>, String> {
-    let params = capture_params(spec, probe);
+    // The offscreen host stays at native zoom. CDP applies its monitor's
+    // device scale in addition to clip.scale, including fractional Windows DPI.
+    let device_scale = window.scale_factor().map_err(|error| error.to_string())?;
+    if !device_scale.is_finite() || device_scale <= 0.0 {
+        return Err("invalid WebView2 display scale".into());
+    }
+    let params = capture_params(spec, probe, device_scale);
     let expected_width = expected_device_width(spec, probe);
     let expected_height = expected_device_height(spec, probe);
     let raw: String = with_core(window, CAPTURE_TIMEOUT, move |core, tx| {
@@ -138,8 +144,8 @@ fn expected_device_height(spec: &ExportSpec, probe: &Probe) -> u32 {
         .max(1.0) as u32
 }
 
-fn capture_params(spec: &ExportSpec, probe: &Probe) -> String {
-    let scale = effective_capture_scale(spec, probe);
+fn capture_params(spec: &ExportSpec, probe: &Probe, device_scale: f64) -> String {
+    let scale = effective_capture_scale(spec, probe) / device_scale;
     serde_json::json!({
         "format": "png",
         "captureBeyondViewport": true,
@@ -208,12 +214,37 @@ mod tests {
                 height_css: 1200.0,
                 incomplete: false,
             },
+            1.0,
         );
         let value: serde_json::Value = serde_json::from_str(&params).unwrap();
         assert_eq!(value["clip"]["scale"], 2.0);
         assert_eq!(value["clip"]["width"], 800.0);
         assert_eq!(value["clip"]["height"], 1200.0);
         assert_eq!(value["captureBeyondViewport"], true);
+    }
+
+    #[test]
+    fn capture_scale_includes_the_webview_device_pixel_ratio_once() {
+        let spec = ExportSpec::new(800, 2).unwrap();
+        for height_css in [1200.0, 10000.0] {
+            let probe = Probe {
+                height_css,
+                incomplete: false,
+            };
+            for ratio in [1.0, 1.25, 1.5, 2.0] {
+                let raw = capture_params(&spec, &probe, ratio);
+                let value: serde_json::Value = serde_json::from_str(&raw).unwrap();
+                let pixels_per_css = value["clip"]["scale"].as_f64().unwrap() * ratio;
+                assert_eq!(
+                    (800.0 * pixels_per_css).round() as u32,
+                    expected_device_width(&spec, &probe)
+                );
+                assert_eq!(
+                    (height_css * pixels_per_css).round() as u32,
+                    expected_device_height(&spec, &probe)
+                );
+            }
+        }
     }
 
     #[test]
@@ -256,7 +287,7 @@ mod tests {
             incomplete: false,
         };
         assert_eq!(expected_device_height(&spec, &probe), 2400);
-        let params = capture_params(&spec, &probe);
+        let params = capture_params(&spec, &probe, 1.0);
         let value: serde_json::Value = serde_json::from_str(&params).unwrap();
         assert_eq!(value["clip"]["height"], 1200.0);
     }
