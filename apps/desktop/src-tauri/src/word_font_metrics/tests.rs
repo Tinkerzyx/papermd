@@ -252,3 +252,13 @@ fn windows_word_calibration_matches_english_and_localized_family_names() {
         }
     }
 }
+
+#[cfg(not(any(target_os = "macos", windows)))]
+#[test]
+fn unavailable_host_keeps_requested_family_and_explicit_reason() {
+    assert!(matches!(
+        resolve_cached("Example"),
+        FontMetricOutcome::Unavailable { requested_family, reason }
+            if requested_family == "Example" && !reason.is_empty()
+    ));
+}
