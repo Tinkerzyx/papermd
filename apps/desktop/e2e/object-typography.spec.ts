@@ -67,7 +67,7 @@ test('sets all three object groups independently, preserves table editing and re
   await page.keyboard.insertText('X')
   await page.keyboard.press('Escape')
   expect(await page.evaluate(() => window.__reviewControls.text())).toContain('X')
-  await page.keyboard.press('Meta+z')
+  await page.keyboard.press('ControlOrMeta+z')
   expect(await page.evaluate(() => window.__reviewControls.text())).toBe(SOURCE)
   await preferences(page, 'Tables')
   await expect(contents.getByLabel('Font Size', { exact: true })).toHaveValue('15')

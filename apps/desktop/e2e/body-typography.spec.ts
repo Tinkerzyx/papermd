@@ -5,7 +5,7 @@ test("body settings separate CJK and Western fonts and keep standalone math unin
   const editor = page.locator('.editor-host:not([hidden]) .cm-content')
   await expect(editor).toContainText('Welcome')
   await editor.locator('.cm-line').first().click()
-  await page.keyboard.press('Meta+a')
+  await page.keyboard.press('ControlOrMeta+a')
   const source = '# Heading\n\n中文正文 ABC English' + '自动折行测试文字'.repeat(50) + '\n手动换行正文。\n$x+y$\n纯公式之后的正文。\n\n$x+y$\n\n$$\nx+y\n$$\n\n| 中文表头 English | 数值 Value |\n|---|---|\n| 中文表格 ABC English | 10 |\n\nTail'
   await page.keyboard.insertText(source)
   await page.evaluate(() => window.__omdAppTest.runMenuCommand('preferences'))
