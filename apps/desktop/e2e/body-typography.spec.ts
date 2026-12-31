@@ -1,3 +1,4 @@
+import { checkBilingualFonts } from './checkBilingualFonts'
 import { expect, test } from "@playwright/test"
 
 test("body settings separate CJK and Western fonts and keep standalone math unindented", async ({ page }) => {
@@ -58,12 +59,10 @@ test("body settings separate CJK and Western fonts and keep standalone math unin
   const node = await cdp.send('DOM.querySelector', { nodeId: root.root.nodeId, selector: '.omd-body-first' })
   const fonts = await cdp.send('CSS.getPlatformFontsForNode', { nodeId: node.nodeId })
   console.info('Actual body fonts:', fonts.fonts.map(font => `${font.familyName}: ${font.glyphCount}`))
-  expect(fonts.fonts.some(font => font.familyName === 'FangSong')).toBe(true)
-  expect(fonts.fonts.some(font => font.familyName === 'Times New Roman')).toBe(true)
+  await checkBilingualFonts(page, fonts.fonts)
   const cellNode = await cdp.send('DOM.querySelector', { nodeId: root.root.nodeId, selector: '.omd-table td' })
   const cellFonts = await cdp.send('CSS.getPlatformFontsForNode', { nodeId: cellNode.nodeId })
-  expect(cellFonts.fonts.some(font => font.familyName === 'FangSong')).toBe(true)
-  expect(cellFonts.fonts.some(font => font.familyName === 'Times New Roman')).toBe(true)
+  await checkBilingualFonts(page, cellFonts.fonts)
   await page.locator('.omd-table td').first().click()
   await expect(page.locator('.omd-table-cell-view').filter({ hasText: '中文表格' }).first()).toHaveCSS('font-family', /OMDBodyChinese.*Times New Roman/)
   await cdp.detach()
