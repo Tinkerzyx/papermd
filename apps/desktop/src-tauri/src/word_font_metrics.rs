@@ -21,6 +21,8 @@ const CJK_HEIGHT_FACTOR: f64 = 1.3;
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum FontMetricOutcome {
     #[serde(rename_all = "camelCase")]
+    // Keep the IPC schema uniform on hosts without a native resolver.
+    #[cfg_attr(not(any(target_os = "macos", windows, test)), allow(dead_code))]
     Resolved {
         requested_family: String,
         family: String,
@@ -86,14 +88,20 @@ fn validate_families(families: &[String]) -> Result<(), String> {
     Ok(())
 }
 
+#[cfg(not(any(target_os = "macos", windows)))]
+fn resolve(name: &str) -> FontMetricOutcome {
+    FontMetricOutcome::Unavailable {
+        requested_family: name.into(),
+        reason: "Word font metrics are not available on this platform".into(),
+    }
+}
+
+#[cfg(any(target_os = "macos", windows))]
 fn resolve(name: &str) -> FontMetricOutcome {
     #[cfg(target_os = "macos")]
     let result = macos::resolve(name);
     #[cfg(windows)]
     let result = directwrite::resolve(name);
-    #[cfg(not(any(target_os = "macos", windows)))]
-    let result: Result<FontMetricOutcome, String> =
-        Err("Word font metrics are not available on this platform".into());
     result.unwrap_or_else(|reason| FontMetricOutcome::Unavailable {
         requested_family: name.into(),
         reason,
