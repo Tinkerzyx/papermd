@@ -1,3 +1,4 @@
+import { isWindows } from './platform'
 import type { ParagraphLineSpacing } from './paragraphLayout'
 
 export const GRID_TARGETS = ['body', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6'] as const
@@ -29,6 +30,9 @@ export function gridLineHeightPt(naturalPt: number, spacing: ParagraphLineSpacin
   const base = Math.max(1, Math.ceil(naturalTwips / pitchTwips)) * pitchTwips / 20
   if (spacing.kind === 'atLeast') return Math.max(base, spacing.pt)
   const multiple = spacing.kind === 'multiple' ? spacing.value : spacing.kind === 'oneAndHalf' ? 1.5 : spacing.kind === 'double' ? 2 : 1
+  // Word on Windows treats the snapped natural height as a floor. A 15 pt
+  // heading already occupying two slots stays there at 1.5 and double spacing.
+  if (isWindows()) return Math.max(base, pitchTwips / 20 * multiple)
   return base * Math.max(1, multiple)
 }
 
