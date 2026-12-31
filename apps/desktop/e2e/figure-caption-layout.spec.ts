@@ -38,7 +38,7 @@ test('editing the figure label reveals the complete source instead of an orphan 
   await expect(line.locator('.omd-image-wrap, .omd-figure-caption')).toHaveCount(0)
   await page.keyboard.insertText('checked-')
   expect(await page.evaluate(() => window.__reviewControls.text())).toBe(SOURCE.replace('fig:fit-demo', 'fig:checked-fit-demo'))
-  await page.keyboard.press('Meta+z')
+  await page.keyboard.press('ControlOrMeta+z')
   expect(await page.evaluate(() => window.__reviewControls.text())).toBe(SOURCE)
   await page.evaluate(() => window.__reviewControls.select(window.__reviewControls.text().length))
   await expect(page.locator('.omd-figure-caption')).toHaveCount(1)
