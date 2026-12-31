@@ -129,11 +129,11 @@ export function createDocumentOpen(host: DocumentOpenHost): DocumentOpen {
     const mb = Math.max(1, Math.round(stat.sizeBytes / (1024 * 1024)))
     const label = baseName(path)
     if (stat.sizeBytes >= OPEN_READONLY_THRESHOLD_BYTES) {
-      return services.confirmReadonlyOpen?.(label, mb) ? "readonly" : "cancel"
+      return await services.confirmReadonlyOpen?.(label, mb) ? "readonly" : "cancel"
     }
     if (stat.sizeBytes >= OPEN_STREAM_THRESHOLD_BYTES) {
       if (!largeOpenAccepted) {
-        if (!services.confirmLargeOpen?.(label, mb)) return "cancel"
+        if (!await services.confirmLargeOpen?.(label, mb)) return "cancel"
         largeOpenAccepted = true
       }
       return "large"
@@ -280,7 +280,10 @@ export function createDocumentOpen(host: DocumentOpenHost): DocumentOpen {
     if (request !== openRequest || !host.isMounted()) return
     host.setOpening(true)
     try {
-      if (sessionDirty(host.getActiveSession(), host.getDoc()) && !services.confirmDiscard()) return
+      const session = host.getActiveSession()
+      const contents = host.getDoc()
+      if (sessionDirty(session, contents) && !await services.confirmDiscard()) return
+      if (request !== openRequest || host.getActiveSession() !== session || host.getDoc() !== contents) return
       const nextPath = await pickPath()
       if (!nextPath || request !== openRequest) return
       await openPath(nextPath, false, request)

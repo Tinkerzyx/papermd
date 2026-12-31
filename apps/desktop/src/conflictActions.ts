@@ -90,10 +90,11 @@ export function makeConflictActions(
       if (!session) return
       const path = sessionPath(session)
       if (!path) return
-      if (deps.isDirty(tabId) && !deps.services.confirmDiscard()) return
+      const contents = deps.getContents(tabId)
+      if (deps.isDirty(tabId) && !await deps.services.confirmDiscard()) return
 
       const snapshot = await readExistingSnapshot(deps.services, path)
-      if (!sameDocument(deps, tabId, session)) return
+      if (!sameDocument(deps, tabId, session) || deps.getContents(tabId) !== contents) return
       if (snapshot === "failed") return
       if (snapshot === "missing") {
         deps.setDivergence(tabId, {
@@ -164,9 +165,14 @@ export function makeConflictActions(
       return deps.saveFile(tabId, "explicit", { kind: "recreate" })
     },
 
-    closeDiscard(tabId) {
+    async closeDiscard(tabId) {
+      const session = deps.getSession(tabId)
+      if (!session) return
+      const contents = deps.getContents(tabId)
       const confirm = deps.services.confirmClose ?? deps.services.confirmDiscard
-      if (!confirm()) return
+      const answer = confirm()
+      if (!(typeof answer === "boolean" ? answer : await answer)) return
+      if (!sameDocument(deps, tabId, session) || deps.getContents(tabId) !== contents) return
       logConflictAction(deps, tabId, "closeDiscard", "confirmed")
       deps.clearRecoveryForTab(tabId)
       deps.closeTab(tabId)
@@ -177,10 +183,11 @@ export function makeConflictActions(
       if (!session) return
       const version = sessionVersion(session)
       if (!version) return
-      if (deps.isDirty(tabId) && !deps.services.confirmDiscard()) return
+      const contents = deps.getContents(tabId)
+      if (deps.isDirty(tabId) && !await deps.services.confirmDiscard()) return
 
       const snapshot = await readExistingSnapshot(deps.services, version.resolvedPath)
-      if (!sameDocument(deps, tabId, session)) return
+      if (!sameDocument(deps, tabId, session) || deps.getContents(tabId) !== contents) return
       if (snapshot === "failed" || snapshot === "missing") return
       if (deps.resetFromSnapshot(tabId, snapshot) === false) return
       logConflictAction(deps, tabId, "reopenPrevious", "applied")

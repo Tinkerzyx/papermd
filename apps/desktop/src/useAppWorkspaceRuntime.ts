@@ -100,7 +100,6 @@ export function useAppWorkspaceRuntime(input: AppWorkspaceRuntimeInput) {
     mode?: import("./documentSaveRunner").SaveMode | boolean,
   ) => Promise<void>>(async () => {})
   const saveCopyRef = useRef<(tabId: number) => Promise<void>>(async () => {})
-  const requestCloseTabRef = useRef<(id: number) => void>(() => {})
   // These are rebuilt per render and needed by once-created coordinators.
   const activateTabRef = useRef<(id: number) => void>(() => {})
   const resetTabDocumentRef = useRef<(session: EditorSession, contents: string, docText?: Text) => boolean>(() => false)
@@ -236,7 +235,6 @@ export function useAppWorkspaceRuntime(input: AppWorkspaceRuntimeInput) {
   }), [])
   resetTabDocumentRef.current = views.resetTabDocument
   activateTabRef.current = tabs.activateTab
-  requestCloseTabRef.current = tabs.requestCloseTab
 
   useEffect(() => {
     for (const tabId of dirtyIds) autosave.schedule(tabId)
@@ -286,7 +284,6 @@ export function useAppWorkspaceRuntime(input: AppWorkspaceRuntimeInput) {
     pollReadFailures,
     saveFileRef,
     saveCopyRef,
-    requestCloseTabRef,
     activateTabRef,
     resetTabDocumentRef,
     updateCoordinatorRef,

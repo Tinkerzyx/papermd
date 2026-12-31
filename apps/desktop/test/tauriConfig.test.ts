@@ -56,6 +56,7 @@ describe("Tauri frontend security configuration", () => {
       permissions: string[]
     }
 
+    expect(capability.permissions).toContain("dialog:allow-message")
     expect(capability.permissions).not.toContain("dialog:allow-open")
     expect(capability.permissions).not.toContain("dialog:allow-save")
     expect(capability.permissions).not.toContain("dialog:default")
@@ -118,7 +119,7 @@ describe("Tauri frontend security configuration", () => {
     ]) {
       expect(capability.permissions).not.toContain(permission)
     }
-    expect(capability.permissions).toEqual(["core:default"])
+    expect(capability.permissions).toEqual(["core:default", "dialog:allow-message"])
   })
 
   it("does not enable insecure updater transport or downgrade behavior", () => {

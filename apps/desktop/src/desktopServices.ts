@@ -190,6 +190,19 @@ export interface ExportWarning {
 }
 export interface DocxExportTarget { readonly targetId: string; readonly fileName: string }
 
+// Browsers return a boolean. Tauri's dialog plugin replaces confirm with an
+// async OkCancel message, so a pending result must never authorize an action.
+export type Confirmation = boolean | Promise<boolean>
+
+async function confirmAction(message: string): Promise<boolean> {
+  try {
+    return await window.confirm(message) === true
+  } catch {
+    getGlobalLogger().warn("ui", "Confirmation unavailable; action cancelled")
+    return false
+  }
+}
+
 export interface DesktopServices {
   pickOpenPath: () => Promise<string | null>
   pickSavePath: () => Promise<string | null>
@@ -275,15 +288,15 @@ export interface DesktopServices {
   listRecoveries?: () => Promise<RecoveryRecord[]>
   readRecovery?: (key: string) => Promise<RecoveredDraft>
   clearRecovery?: (key: string) => Promise<void>
-  confirmDiscard: () => boolean
-  confirmClose?: () => boolean
-  confirmLargeOpen?: (label: string, mb: number) => boolean
-  confirmReadonlyOpen?: (label: string, mb: number) => boolean
-  confirmDelete?: (path: string) => boolean
-  confirmRestore?: (label: string) => boolean
-  confirmExternalChange?: () => boolean
+  confirmDiscard: () => Confirmation
+  confirmClose?: () => Confirmation
+  confirmLargeOpen?: (label: string, mb: number) => Confirmation
+  confirmReadonlyOpen?: (label: string, mb: number) => Confirmation
+  confirmDelete?: (path: string) => Confirmation
+  confirmRestore?: (label: string) => Confirmation
+  confirmExternalChange?: () => Confirmation
   /** Confirm the restart that applies a startup-only logging preference. */
-  confirmRestartForLogging?: () => boolean
+  confirmRestartForLogging?: () => Confirmation
   getSettings?: () => Promise<UserSettings>
   /** Persists settings; resolves `true` when they reached disk (Rust), `false`
    *  when only the localStorage fallback took them. Callers that act on the
@@ -485,7 +498,7 @@ export const defaultServices: DesktopServices = {
     // The export therefore always ships with paths collapsed, and the command's
     // `include_full_paths` parameter stays in place for that checkbox to drive
     // when it exists.
-    if (!window.confirm(t("confirm.exportDiagnostics"))) return
+    if (!await confirmAction(t("confirm.exportDiagnostics"))) return
     const path = await invoke<string | null>("pick_export_path", {
       format: "zip",
       defaultPath: "PaperMd-diagnostics.zip",
@@ -550,14 +563,14 @@ export const defaultServices: DesktopServices = {
   listRecoveries: () => invoke<RecoveryRecord[]>("list_recoveries"),
   readRecovery: (key) => invoke<RecoveredDraft>("read_recovery", { key }),
   clearRecovery: (key) => invoke("clear_recovery", { key }),
-  confirmDiscard: () => window.confirm(t("confirm.discard")),
-  confirmClose: () => window.confirm(t("confirm.close")),
-  confirmLargeOpen: (label, mb) => window.confirm(t("confirm.largeOpen", { label, mb })),
-  confirmReadonlyOpen: (label, mb) => window.confirm(t("confirm.readonlyOpen", { label, mb })),
-  confirmDelete: path => window.confirm(t("confirm.delete", { name: baseName(path) })),
+  confirmDiscard: () => confirmAction(t("confirm.discard")),
+  confirmClose: () => confirmAction(t("confirm.close")),
+  confirmLargeOpen: (label, mb) => confirmAction(t("confirm.largeOpen", { label, mb })),
+  confirmReadonlyOpen: (label, mb) => confirmAction(t("confirm.readonlyOpen", { label, mb })),
+  confirmDelete: path => confirmAction(t("confirm.delete", { name: baseName(path) })),
   confirmRestore: (label) => window.confirm(t("confirm.restore", { label })),
-  confirmExternalChange: () => window.confirm(t("confirm.externalChange")),
-  confirmRestartForLogging: () => window.confirm(t("settings.logging.restartConfirm")),
+  confirmExternalChange: () => confirmAction(t("confirm.externalChange")),
+  confirmRestartForLogging: () => confirmAction(t("settings.logging.restartConfirm")),
   getSettings: async () => {
     try {
       const json = await invoke<string>("get_settings")

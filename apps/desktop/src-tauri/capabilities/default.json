@@ -4,6 +4,7 @@
   "description": "Capability for the main window and dynamically created editor windows (editor-N)",
   "windows": ["main", "editor-*"],
   "permissions": [
-    "core:default"
+    "core:default",
+    "dialog:allow-message"
   ]
 }

@@ -1,4 +1,4 @@
-import { defaultServices, errorMessage, type DesktopServices } from "./desktopServices"
+import { defaultServices, errorMessage, type Confirmation, type DesktopServices } from "./desktopServices"
 import {
   TreeEditError,
   pathsToRefresh,
@@ -36,15 +36,15 @@ export interface FileTreeHost {
   flushMaterializer(): void
   isOpenInFlight(path: string): boolean
   invalidateOpen(path: string): void
-  closeTab(id: number, options: { confirm: boolean; allowReplaceLast: boolean }): boolean
+  closeTab(id: number, options: { confirm: false; allowReplaceLast: boolean }): boolean
   recoveryWriter: RecoveryWriter
   notifySuccess(message: string): void
   reportError(message: string): void
   reportUserError(message: string): void
   t(key: string, params?: Record<string, string | number>): string
-  confirmDiscard(): boolean
-  confirmClose(): boolean | undefined
-  confirmDelete(path: string): boolean | undefined
+  confirmDiscard(): Confirmation
+  confirmClose(): Confirmation | undefined
+  confirmDelete(path: string): Confirmation | undefined
   isMounted(): boolean
   setPendingFocus(): void
   openPath(path: string, inNewTab?: boolean): Promise<void>
@@ -337,16 +337,15 @@ export function createFileTreeActions(host: FileTreeHost): FileTreeActions {
     // 脏检查前物化：250ms 窗口内的编辑必须被看见，否则跳过确认删文件丢内容（Spec 05a）。
     host.flushMaterializer()
     const openTab = !entry.is_dir ? findTabByPath(host.getWorkspace(), entry.path) : undefined
-    if (
-      openTab
-      && sessionDirty(openTab, host.getContents(openTab.id))
-      && !(host.confirmClose() ?? host.confirmDiscard())
-    ) {
-      return
+    const contents = openTab ? host.getContents(openTab.id) : ""
+    if (openTab && sessionDirty(openTab, contents)) {
+      if (!await (host.confirmClose() ?? host.confirmDiscard())) return
     }
-    const confirmDelete = (path: string): boolean =>
-      host.confirmDelete(path) ?? (defaultServices.confirmDelete?.(path) ?? true)
-    if (!confirmDelete(entry.path)) return
+    const answer = host.confirmDelete(entry.path) ?? defaultServices.confirmDelete?.(entry.path)
+    if (!await answer) return
+    host.flushMaterializer()
+    if (!entry.is_dir && findTabByPath(host.getWorkspace(), entry.path) !== openTab) return
+    if (openTab && host.getContents(openTab.id) !== contents) return
     try {
       await services.deletePath(entry.path)
       // 删除的 await 期间在途 openPath 可能把该文件的 tab 加进来：仅在有在途打开
