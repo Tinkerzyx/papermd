@@ -67,7 +67,7 @@ export interface TabLifecycle {
   readonly newTab: (contents?: string) => void
   readonly closeTabInternal: (
     id: number,
-    options: { confirm: boolean; allowReplaceLast: boolean },
+    options: { confirm: false; allowReplaceLast: boolean },
   ) => boolean
   readonly requestCloseTab: (id: number) => void
 }
@@ -228,18 +228,10 @@ export function createTabLifecycle(deps: TabLifecycleDeps): TabLifecycle {
 
   function closeTabInternal(
     id: number,
-    options: { confirm: boolean; allowReplaceLast: boolean },
+    options: { confirm: false; allowReplaceLast: boolean },
   ): boolean {
     const tab = tabById(id)
     if (!tab) return false
-    const contents = store.getTabDoc(id)
-    if (
-      options.confirm
-      && sessionDirty(tab, contents)
-      && !(deps.services.confirmClose ?? deps.services.confirmDiscard)()
-    ) {
-      return false
-    }
     let currentWorkspace = store.getWorkspace()
     if (options.allowReplaceLast && currentWorkspace.tabs.length === 1) {
       const replacement = createSession(currentWorkspace.nextId)
@@ -286,7 +278,7 @@ export function createTabLifecycle(deps: TabLifecycleDeps): TabLifecycle {
     return !closed.tabs.some(item => item.id === id)
   }
 
-  function requestCloseTab(id: number): void {
+  async function requestCloseTab(id: number): Promise<void> {
     materializer.flush()
     // Closing the last file swaps in a fresh untitled scratch (same swap as the
     // delete path). A clean untitled lone tab would only be swapped for an
@@ -302,7 +294,17 @@ export function createTabLifecycle(deps: TabLifecycleDeps): TabLifecycle {
     ) {
       return
     }
-    closeTabInternal(id, { confirm: true, allowReplaceLast: true })
+    const tab = tabById(id)
+    if (!tab) return
+    const contents = store.getTabDoc(id)
+    if (sessionDirty(tab, contents)) {
+      const answer = (deps.services.confirmClose ?? deps.services.confirmDiscard)()
+      if (!(typeof answer === "boolean" ? answer : await answer)) return
+      // A delayed answer is valid only for the buffer the user saw.
+      materializer.flushTab(id)
+      if (tabById(id) !== tab || store.getTabDoc(id) !== contents) return
+    }
+    closeTabInternal(id, { confirm: false, allowReplaceLast: true })
   }
 
   return {

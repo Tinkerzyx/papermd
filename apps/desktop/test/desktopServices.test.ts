@@ -176,6 +176,18 @@ describe("logRecords", () => {
 })
 
 describe("export diagnostics", () => {
+  it("waits for the async Tauri confirmation and honors Cancel", async () => {
+    invoke.mockClear()
+    const confirm = vi.spyOn(window, "confirm").mockResolvedValue(false)
+    try {
+      await defaultServices.exportDiagnostics?.()
+      expect(confirm).toHaveBeenCalledOnce()
+      expect(invoke).not.toHaveBeenCalled()
+    } finally {
+      confirm.mockRestore()
+    }
+  })
+
   /** The one pre-export notice. OK proceeds; paths stay collapsed either way. */
   function answerNotice(proceed: boolean) {
     const confirm = vi.spyOn(window, "confirm")

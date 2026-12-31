@@ -23,7 +23,7 @@ export async function restartToApplyLogging(
   services: DesktopServices,
   awaitSettings: FlushSettings = async () => true,
 ): Promise<void> {
-  if (!services.confirmRestartForLogging?.()) return
+  if (!await services.confirmRestartForLogging?.()) return
   try {
     // The new process reads `settings.json`, so the preference must be on disk
     // before the process is replaced. Without this the restart can outrun the

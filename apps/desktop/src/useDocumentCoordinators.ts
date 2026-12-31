@@ -75,7 +75,6 @@ export interface DocumentCoordinatorsHost {
     mode?: import("./documentSaveRunner").SaveMode | boolean,
   ) => Promise<void>>
   readonly saveCopyRef: MutableRefObject<(tabId: number) => Promise<void>>
-  readonly requestCloseTabRef: MutableRefObject<(id: number) => void>
   readonly resetTabDocumentRef: MutableRefObject<(session: EditorSession, contents: string, docText?: Text) => boolean>
   readonly activateTabRef: MutableRefObject<(id: number) => void>
   readonly expandToPathRef: MutableRefObject<(path: string) => Promise<void>>
@@ -190,7 +189,8 @@ export function useDocumentCoordinators(
     saveFile: (...args) => host.saveFileRef.current(...args),
     saveCopy: tabId => host.saveCopyRef.current(tabId),
     resetTabDocument: (session, contents) => host.resetTabDocumentRef.current(session, contents),
-    requestCloseTab: id => host.requestCloseTabRef.current(id),
+    // closeDiscard already confirmed this exact buffer before clearing recovery.
+    requestCloseTab: id => tabs.closeTabInternal(id, { confirm: false, allowReplaceLast: true }),
     showTransientStatus: host.showTransientStatus,
   })
 

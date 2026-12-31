@@ -83,6 +83,30 @@ describe("closing the last open file", () => {
     expectPathShown("/notes/doc.md", { dirty: true })
   })
 
+  it("waits for a native close decision and keeps edits made before the answer", async () => {
+    const harness = makeAppHarness()
+    let answer!: (ok: boolean) => void
+    harness.services.confirmClose = () => new Promise<boolean>(resolve => { answer = resolve })
+    harness.renderApp()
+    await harness.openIntoActive("/notes/doc.md", "saved")
+    const edit = (doc: string) => harness.editorForTab(1).emit({ doc, docChanged: true, pendingNormalization: null })
+    edit("draft")
+    harness.requestCloseTab(1)
+    expectPathShown("/notes/doc.md", { dirty: true })
+    answer(false)
+    await Promise.resolve()
+    expectPathShown("/notes/doc.md", { dirty: true })
+
+    harness.requestCloseTab(1)
+    edit("later edit")
+    answer(true)
+    await Promise.resolve()
+    expectPathShown("/notes/doc.md", { dirty: true })
+    harness.requestCloseTab(1)
+    answer(true)
+    await waitFor(() => expectPathShown("unnamed"))
+  })
+
   it("keeps the current tab when closing a clean untitled lone tab", async () => {
     const harness = makeAppHarness()
     harness.renderApp()
