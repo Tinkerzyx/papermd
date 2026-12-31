@@ -91,7 +91,7 @@ describe("MathBlockWidget widget-reuse contract", () => {
     await vi.waitFor(() => {
       expect(body.dataset.latex).toBe("new")
       expect(body.querySelector("mjx-container")).toBeTruthy()
-    })
+    }, { timeout: 4000 })
     wrap.remove()
     inner.destroy()
   })

@@ -137,7 +137,7 @@ describe("math block popup editor", () => {
 
   it("typing writes through to the document and keeps the same widget and popup DOM", async () => {
     const { view, errors } = makeView(DOC)
-    await tick()
+    expect(await waitForTex(view, "x+y")).toBeTruthy()
     const block = clickBlock(view)
     const inner = innerViewOf(view)
     const popup = view.dom.querySelector(".omd-math-popup") as HTMLElement

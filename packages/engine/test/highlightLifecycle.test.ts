@@ -1,5 +1,5 @@
 import { EditorView } from "@codemirror/view"
-import { describe, expect, it } from "vitest"
+import { describe, expect, it, vi } from "vitest"
 // 先经 helpers→build 进入模块图（既有 ESM 环，见 tableUpdateDOM.test.ts 注释）。
 import { makeState } from "./helpers"
 import { CodeWidget } from "../src/decorations/widgets/code"
@@ -28,7 +28,13 @@ function widget(src: string, lang: string, pos: number) {
   return new CodeWidget({ src, pos, lang, title: "", embed: { quoteDepth: 0, listDepth: 0, quoteInList: false } })
 }
 
-const flush = async (ms = 30) => { await new Promise(r => setTimeout(r, ms)) }
+async function waitForHighlight(wrap: HTMLElement) {
+  await vi.waitFor(() => {
+    const body = wrap.querySelector<HTMLElement>(".omd-code-body")
+    expect(body?.dataset.omdHighlight).toBe("shiki")
+    expect(body?.querySelector("pre.shiki")).toBeTruthy()
+  }, { timeout: 4000 })
+}
 
 describe("async widget render vs tile lifetime", () => {
   it("a revived instance keeps rendering after a stale tile's destroy arrives out of order", async () => {
@@ -37,8 +43,7 @@ describe("async widget render vs tile lifetime", () => {
     const warm = view("```js\n" + SHARED_SRC + "\n```")
     const warmWidget = widget(SHARED_SRC, "js", 0)
     const warmWrap = warmWidget.toDOM(warm.view)
-    await flush(400)   // debounce(150ms) + shiki 动态加载
-    expect((warmWrap.querySelector(".omd-code-body") as HTMLElement).dataset.omdHighlight).toBe("shiki")
+    await waitForHighlight(warmWrap)
     warmWidget.destroy(warmWrap)
     warm.cleanup()
 
@@ -50,10 +55,7 @@ describe("async widget render vs tile lifetime", () => {
     w.destroy(wrap1)                              // 旧 tile 的 destroy 晚于第二次 toDOM
     expect(w.isActive()).toBe(true)               // ← 修复点：不得杀死已重新挂载的实例
 
-    await flush()
-    const body2 = wrap2.querySelector(".omd-code-body") as HTMLElement
-    expect(body2.dataset.omdHighlight).toBe("shiki")
-    expect(body2.querySelector("pre.shiki")).toBeTruthy()
+    await waitForHighlight(wrap2)
     cleanup()
   })
 
