@@ -369,7 +369,7 @@ test.describe("Mermaid UX & Lightbox Ergonomics", () => {
     expect(mindmapMetrics.edgeCanvasContrast).toBeGreaterThanOrEqual(3)
   })
 
-  test("exports standalone HTML with offline KaTeX fonts, wide scrolling Mermaid, PNG-safe fullWidth cap, and safe fallbacks", async ({ page, context }) => {
+  test("exports standalone HTML with offline MathJax SVG, wide scrolling Mermaid, PNG-safe fullWidth cap, and safe fallbacks", async ({ page, context }) => {
     const doc = [
       "# Export QA",
       "",
@@ -412,8 +412,8 @@ test.describe("Mermaid UX & Lightbox Ergonomics", () => {
       return fn({ fullWidth: false, theme: "light" })
     })
 
-    // Verify M12 (offline KaTeX fonts) and M8 (fallback consistency) in real Vite-built output.
-    expect(standaloneHtml).toContain("data:font/woff2;base64,")
+    // Verify M12 (offline MathJax SVG) and M8 (fallback consistency) in real Vite-built output.
+    expect(standaloneHtml).toContain("<mjx-container")
     expect(standaloneHtml).not.toContain("/assets/KaTeX_")
     expect(standaloneHtml).not.toContain("fonts/KaTeX_")
     expect(standaloneHtml).not.toContain("```mermaid")
@@ -443,10 +443,17 @@ test.describe("Mermaid UX & Lightbox Ergonomics", () => {
           wrapperScrollWidth: wrapper.scrollWidth,
           wrapperClientWidth: wrapper.clientWidth,
           bodyWidth,
-          hasKatex: Boolean(document.querySelector("mjx-container")),
+          math: Array.from(document.querySelectorAll("mjx-container"), node => ({
+            hasGlyphs: Boolean(node.querySelector("svg path")),
+            hasExternalGlyphs: Array.from(node.querySelectorAll("svg use"))
+              .some(use => !use.href.baseVal.startsWith("#")),
+          })),
         }
       })
-      expect(metrics.hasKatex).toBe(true)
+      expect(metrics.math).toEqual([
+        { hasGlyphs: true, hasExternalGlyphs: false },
+        { hasGlyphs: true, hasExternalGlyphs: false },
+      ])
       expect(metrics.widthAttr).not.toBe("100%")
       expect(Math.abs(metrics.renderedWidth - metrics.viewBoxWidth)).toBeLessThan(8)
       expect(metrics.wrapperScrollWidth).toBeGreaterThan(metrics.wrapperClientWidth)
