@@ -17,6 +17,42 @@ a Windows SDK, and the Edge WebView2 runtime. See the [Tauri prerequisites](http
 Native Word is needed for final visual and editing checks. Keep installers,
 diagnostics and copies of test documents outside the tracked tree.
 
+### Check the Windows shell and bundler
+
+The desktop version-sync test starts Git Bash by name. A default Git for
+Windows installation can expose only `git.exe`. In that case, add its
+`bin` directory to this PowerShell session. Hooks also use `python3` inside
+Bash. Verify it runs the installed Python interpreter. If only `python`
+works, a session-local shim is sufficient.
+
+```powershell
+$gitRoot = Split-Path (Split-Path (Get-Command git.exe).Source)
+$env:Path = "$(Join-Path $gitRoot 'bin');$env:Path"
+bash --version
+bash -c 'python3 --version'
+if ($LASTEXITCODE -ne 0) {
+  python --version
+  $shim = New-Item -ItemType Directory -Path (Join-Path $env:TEMP ([guid]::NewGuid()))
+  [IO.File]::WriteAllText((Join-Path $shim.FullName 'python3'), "#!/bin/sh`nexec python `"`$@`"`n")
+  $env:Path = "$($shim.FullName);$env:Path"
+  bash -c 'python3 --version'
+}
+```
+
+A first NSIS build or a CLI upgrade may need to fetch tools after Rust
+linking succeeds. For the locked Tauri CLI 2.12.6, the official releases are
+[NSIS 3.13](https://github.com/tauri-apps/binary-releases/releases/tag/nsis-3.13)
+and [nsis-tauri-utils 0.5.3](https://github.com/tauri-apps/nsis-tauri-utils/releases/tag/nsis_tauri_utils-v0.5.3).
+If the release URL times out, obtain the same assets through the GitHub
+Releases API and verify their digests against the release metadata and
+the pinned bundler. In a fresh cache the extracted `nsis-3.13` directory
+becomes `%LOCALAPPDATA%\tauri\NSIS`, with `NSIS.exe` at its root and
+`nsis_tauri_utils.dll` in `Plugins\x86-unicode\additional`. Keep other
+tool versions intact. Rerun the complete build so Tauri validates the cache.
+Record any original download failure independently of the retry.
+
+### Verify the snapshot
+
 In PowerShell on a fresh machine, check out the fixed snapshot. If a checkout
 already exists, inspect its status and remotes first. Keep local edits and use
 a separate clean working directory if necessary.
