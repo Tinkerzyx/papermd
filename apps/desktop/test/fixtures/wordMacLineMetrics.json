@@ -1,0 +1,92 @@
+[
+  {
+    "fontSize": "FangSong 9",
+    "factor": 1.0,
+    "pitchPt": 11.7
+  },
+  {
+    "fontSize": "FangSong 9",
+    "factor": 1.5,
+    "pitchPt": 17.46
+  },
+  {
+    "fontSize": "FangSong 9",
+    "factor": 2.0,
+    "pitchPt": 23.34
+  },
+  {
+    "fontSize": "FangSong 12",
+    "factor": 1.0,
+    "pitchPt": 15.54
+  },
+  {
+    "fontSize": "FangSong 12",
+    "factor": 1.5,
+    "pitchPt": 23.34
+  },
+  {
+    "fontSize": "FangSong 12",
+    "factor": 2.0,
+    "pitchPt": 31.08
+  },
+  {
+    "fontSize": "FangSong 18",
+    "factor": 1.0,
+    "pitchPt": 23.4
+  },
+  {
+    "fontSize": "FangSong 18",
+    "factor": 1.5,
+    "pitchPt": 34.98
+  },
+  {
+    "fontSize": "FangSong 18",
+    "factor": 2.0,
+    "pitchPt": 46.68
+  },
+  {
+    "fontSize": "Times New Roman 9",
+    "factor": 1.0,
+    "pitchPt": 10.32
+  },
+  {
+    "fontSize": "Times New Roman 9",
+    "factor": 1.5,
+    "pitchPt": 15.54
+  },
+  {
+    "fontSize": "Times New Roman 9",
+    "factor": 2.0,
+    "pitchPt": 20.7
+  },
+  {
+    "fontSize": "Times New Roman 12",
+    "factor": 1.0,
+    "pitchPt": 13.86
+  },
+  {
+    "fontSize": "Times New Roman 12",
+    "factor": 1.5,
+    "pitchPt": 20.7
+  },
+  {
+    "fontSize": "Times New Roman 12",
+    "factor": 2.0,
+    "pitchPt": 27.6
+  },
+  {
+    "fontSize": "Times New Roman 18",
+    "factor": 1.0,
+    "pitchPt": 20.7
+  },
+  {
+    "fontSize": "Times New Roman 18",
+    "factor": 1.5,
+    "pitchPt": 31.02
+  },
+  {
+    "fontSize": "Times New Roman 18",
+    "factor": 2.0,
+    "pitchPt": 41.4
+  }
+]

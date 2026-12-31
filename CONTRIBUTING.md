@@ -1,17 +1,23 @@
-# Contributing to oh-my-md
+# Contributing to PaperMd
 
 Thanks for helping build a Markdown editor that stays out of your way. This guide covers setup, everyday commands, and the rules that keep a three-layer codebase (engine / desktop / Rust) healthy. For the full workspace conventions, see the [AGENTS.md](./AGENTS.md) family — it is written for coding agents but documents the same engineering rules.
 
 > **Platform note:** oh-my-md runs on macOS, Windows, and Linux. Local development uses pnpm + Rust toolchain on any supported platform. See the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) for platform-specific system dependencies.
+
+Start with [the Windows x64 handoff](docs/guides/windows-x64-handoff.md) and
+[issue #1](https://github.com/Tinkerzyx/papermd/issues/1) for the first device run.
+Create a topic branch for a linked issue. Keep shared behavior portable and
+test the same candidate on macOS and Windows before merging a pull request.
+The branch target is `Tinkerzyx/papermd:main`.
 
 ## Setup
 
 Prerequisites: Node.js LTS, [pnpm](https://pnpm.io/) ≥ 11 (or Corepack), a [Rust toolchain](https://rustup.rs/), and the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) for your OS (macOS: Xcode Command Line Tools; Linux: WebKitGTK development libraries; Windows: Microsoft Visual Studio C++ Build Tools).
 
 ```sh
-git clone https://github.com/Zuixi/oh-my-md.git
-cd oh-my-md
-pnpm install      # also wires up the git hooks from .githooks/
+git clone https://github.com/Tinkerzyx/papermd.git
+cd papermd
+pnpm install --frozen-lockfile  # also wires up the git hooks from .githooks/
 pnpm dev          # launch the Tauri dev window
 ```
 
@@ -56,7 +62,15 @@ The rules that matter most (full list in [AGENTS.md](./AGENTS.md)):
 
 Commits follow `<type>: <why>` with types `feat | fix | refactor | docs | test | chore | perf | ci` (merge and revert subjects are allowed as-is). Git hooks (installed by `pnpm install`) run domain tests for staged paths on `pre-commit` and validate the subject on `commit-msg`; `Co-authored-by:` trailers are stripped automatically.
 
-## Releasing (maintainers)
+## Upstream release reference
+
+The following historical instructions apply to Zuixi/oh-my-md. PaperMd has
+no update channel. Use the local build steps in the handoff for testing.
+Do not invoke inherited publication or promotion workflows for this baseline.
+
+<details>
+<summary>Upstream publishing process</summary>
+
 
 - The single source of version truth is `version` in `apps/desktop/src-tauri/tauri.conf.json`, kept in sync across both `package.json` files, `Cargo.toml`, and the local `omd` entry in `Cargo.lock`. For each release, `pnpm release:version <x.y.z>` synchronizes the source declarations. Generate release notes with `pnpm release:changelog` (requires a local [git-cliff](https://git-cliff.ch/)).
 - Local packaged build: `pnpm package` (or `pnpm --filter @omd/desktop tauri build` for the bare bundle); the generated package format depends on the host platform.
@@ -66,6 +80,8 @@ Commits follow `<type>: <why>` with types `feat | fix | refactor | docs | test |
 - **Updater key custody.** The minisign public key ships in `apps/desktop/src-tauri/tauri.conf.json` (`plugins.updater.pubkey`). The private key lives only in the GitHub Actions secrets **`TAURI_SIGNING_PRIVATE_KEY`** (plus **`TAURI_SIGNING_PRIVATE_KEY_PASSWORD`** when password-protected), which the tag workflow passes to the three package-building jobs only. The current key pair was generated previously: the public key has already shipped in repository configuration, the secret already exists in GitHub Actions, and the local recovery key is permission-restricted — this repository never inspected or rewrote the private-key contents. Maintainers must hold **at least two encrypted offline backup copies**; creating and verifying the second copy is a required prerequisite before the first updater-capable promotion. Never commit, print, log, cache, or upload the private key (repository files, `.env`, workflow artifacts, Release assets, and diagnostics are all forbidden). If the key is lost, existing clients can no longer trust future updates: withdraw the stable manifest, stop promotion, and ship a manually installed release carrying a new trust root. If it is suspected compromised, do the same plus remove the secrets and publish an advisory.
 - **Package routing.** macOS (from DMG), Windows NSIS, and Linux AppImage installations can download and install updates in-app. Windows MSI and Linux deb are check-only by design: they surface the update and open the official GitHub Release page instead — the updater never mixes installer ownership.
 - **`0.0.1` → `0.1.0`:** the originally released `0.0.1` cannot self-update; the first updater-capable public version is `0.1.0`, which 0.0.1 users must install manually once.
+
+</details>
 
 ## Updating docs
 

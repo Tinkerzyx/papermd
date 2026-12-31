@@ -13,6 +13,7 @@ import {
   type UserSettings,
 } from "../src/settings"
 import { LOGGING_SETTINGS_KEY, VERBOSE_LOGGING_SETTINGS_KEY } from "../src/constants"
+import { DEFAULT_ELEMENT_SPACING } from "../src/elementSpacing"
 
 describe("settings model", () => {
   it("advances log continuity when consent changes", () => {
@@ -20,20 +21,37 @@ describe("settings model", () => {
     expect(loggingGenerationAfterChange({ ...DEFAULT_SETTINGS, loggingEnabled: true, loggingGeneration: 3 }, { ...DEFAULT_SETTINGS, loggingEnabled: true, loggingGeneration: 3, verboseLogging: true })).toBe(3)
     expect(loggingGenerationAfterChange({ ...DEFAULT_SETTINGS, loggingEnabled: true, loggingGeneration: 3 }, { ...DEFAULT_SETTINGS, loggingEnabled: false, loggingGeneration: 3 })).toBe(4)
   })
+  it("persists paged HTML independently and migrates unknown layouts to continuous", () => {
+    expect(parseSettings('{"exportPaper":"letter"}')).toMatchObject({ exportHtmlLayout: "continuous", exportPaper: "letter" })
+    expect(parseSettings('{"exportHtmlLayout":"invalid"}').exportHtmlLayout).toBe("continuous")
+    expect(parseSettings('{"exportHtmlLayout":"paged"}').exportHtmlLayout).toBe("paged")
+  })
+
   it("provides sensible default settings", () => {
     expect(DEFAULT_SETTINGS).toEqual({
       theme: "system",
-      fontSize: 16,
+      fontSizePt: 12,
       fontFamily: "system-ui, -apple-system, 'Segoe UI', sans-serif",
+      chineseFontFamily: "system-ui, -apple-system, 'Segoe UI', sans-serif",
+      westernFontFamily: "system-ui, -apple-system, 'Segoe UI', sans-serif",
+      paragraphIndent: 0,
+      elementSpacingPt: DEFAULT_ELEMENT_SPACING,
+      documentLineGrid: DEFAULT_SETTINGS.documentLineGrid,
+      headingTypography: DEFAULT_SETTINGS.headingTypography,
+      objectTypography: DEFAULT_SETTINGS.objectTypography,
+      paragraphAlignment: 'left',
+      paragraphLineSpacing: { kind: 'multiple', value: 1.6 },
       lineHeight: 1.6,
       tabSize: 2,
       defaultMode: "live",
+      compactMode: true,
       spellcheck: false,
       autoPair: { brackets: true, quotes: true, markdownSyntax: true },
       locale: "auto",
       // Retina-safe PNG export: 800 CSS px at 2x = 1600 px wide.
       exportWidth: 800,
       exportScale: 2,
+      exportHtmlLayout: "continuous",
       exportPaper: "a4",
       exportOrientation: "portrait",
       exportHeadingPageBreak: "none",
@@ -62,14 +80,14 @@ describe("settings model", () => {
 
   it("sanitizes invalid or out-of-bound settings", () => {
     const sanitized = sanitizeSettings({
-      fontSize: 100,
+      fontSizePt: 100,
       lineHeight: 0.5,
       tabSize: 8 as any,
       theme: "invalid" as any,
       fontFamily: "   ",
     })
 
-    expect(sanitized.fontSize).toBe(32)
+    expect(sanitized.fontSizePt).toBe(24)
     expect(sanitized.lineHeight).toBe(1.2)
     expect(sanitized.tabSize).toBe(2)
     expect(sanitized.theme).toBe("system")
@@ -113,16 +131,27 @@ describe("settings model", () => {
   it("parses valid JSON into UserSettings", () => {
     const json = JSON.stringify({
       theme: "dark",
-      fontSize: 18,
+      fontSizePt: 18,
       fontFamily: "Menlo",
+      chineseFontFamily: "Menlo",
+      westernFontFamily: "Menlo",
+      paragraphIndent: 0,
+      elementSpacingPt: DEFAULT_ELEMENT_SPACING,
+      documentLineGrid: DEFAULT_SETTINGS.documentLineGrid,
+      headingTypography: DEFAULT_SETTINGS.headingTypography,
+      objectTypography: DEFAULT_SETTINGS.objectTypography,
+      paragraphAlignment: 'left',
+      paragraphLineSpacing: { kind: 'multiple', value: 1.6 },
       lineHeight: 1.8,
       tabSize: 4,
       defaultMode: "source",
+      compactMode: false,
       spellcheck: true,
       autoPair: { brackets: false, quotes: true, markdownSyntax: false },
       locale: "auto",
       exportWidth: 1200,
       exportScale: 3,
+      exportHtmlLayout: "continuous",
       exportPaper: "a4",
       exportOrientation: "portrait",
       exportHeadingPageBreak: "none",
@@ -140,16 +169,27 @@ describe("settings model", () => {
     const parsed = parseSettings(json)
     expect(parsed).toEqual({
       theme: "dark",
-      fontSize: 18,
+      fontSizePt: 18,
       fontFamily: "Menlo",
+      chineseFontFamily: "Menlo",
+      westernFontFamily: "Menlo",
+      paragraphIndent: 0,
+      elementSpacingPt: DEFAULT_ELEMENT_SPACING,
+      documentLineGrid: DEFAULT_SETTINGS.documentLineGrid,
+      headingTypography: DEFAULT_SETTINGS.headingTypography,
+      objectTypography: DEFAULT_SETTINGS.objectTypography,
+      paragraphAlignment: 'left',
+      paragraphLineSpacing: { kind: 'multiple', value: 1.6 },
       lineHeight: 1.8,
       tabSize: 4,
       defaultMode: "source",
+      compactMode: false,
       spellcheck: true,
       autoPair: { brackets: false, quotes: true, markdownSyntax: false },
       locale: "auto",
       exportWidth: 1200,
       exportScale: 3,
+      exportHtmlLayout: "continuous",
       exportPaper: "a4",
       exportOrientation: "portrait",
       exportHeadingPageBreak: "none",

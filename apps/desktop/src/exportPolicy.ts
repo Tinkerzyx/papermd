@@ -1,3 +1,4 @@
+// Modified for PaperMd from oh-my-md (Apache-2.0). See NOTICE.
 import { DEFAULT_PRINT_SETUP, type PrintSetup } from "@omd/engine"
 import type { UserSettings } from "./settings"
 import { baseName } from "./workspace"
@@ -12,7 +13,7 @@ export function resolveExportTheme(
 
 /** Title for the native PDF header. The directory is never included. */
 export function documentTitle(sourcePath?: string | null): string {
-  if (!sourcePath) return "oh-my-md"
+  if (!sourcePath) return "PaperMd"
   const stem = baseName(sourcePath).replace(/\.(markdown|md|txt)$/i, "")
   const cleaned = [...stem]
     .map(char => (char.charCodeAt(0) < 32 ? " " : char))
@@ -20,7 +21,7 @@ export function documentTitle(sourcePath?: string | null): string {
     .replace(/\s+/g, " ")
     .trim()
     .slice(0, 120)
-  return cleaned || "oh-my-md"
+  return cleaned || "PaperMd"
 }
 
 export function pageSetupFromSettings(

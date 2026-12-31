@@ -11,7 +11,7 @@ fn menu_strings_zh_returns_chinese() {
     assert_eq!(l.open_recent, "最近打开");
     assert_eq!(l.no_recent, "无最近文件");
     assert_eq!(l.clear_recents, "清除菜单");
-    assert_eq!(l.check_updates, "检查更新…");
+    assert_eq!(l.about, "关于 PaperMd");
     assert_eq!(l.export_diagnostics, "导出诊断信息…");
     assert_eq!(l.open_log_folder, "打开日志目录");
 }
@@ -22,7 +22,7 @@ fn menu_strings_en_returns_english() {
     assert_eq!(l.file, "File");
     assert_eq!(l.new, "New");
     assert_eq!(l.save, "Save");
-    assert_eq!(l.check_updates, "Check for Updates…");
+    assert_eq!(l.about, "About PaperMd");
     assert_eq!(l.export_diagnostics, "Export Diagnostics…");
     assert_eq!(l.open_log_folder, "Open Log Folder");
 }
@@ -85,11 +85,11 @@ fn menu_strings_localizes_predefined_items() {
     assert_eq!(z.undo, "撤销");
     assert_eq!(z.copy, "拷贝");
     assert_eq!(z.select_all, "全选");
-    assert_eq!(z.quit, "退出 oh-my-md");
+    assert_eq!(z.quit, "退出 PaperMd");
     let e = menu_strings("en");
     assert_eq!(e.undo, "Undo");
     assert_eq!(e.copy, "Copy");
-    assert_eq!(e.quit, "Quit oh-my-md");
+    assert_eq!(e.quit, "Quit PaperMd");
 }
 
 #[test]

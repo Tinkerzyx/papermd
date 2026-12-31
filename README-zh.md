@@ -1,3 +1,32 @@
+<img src="apps/desktop/src/assets/app-icon.png" width="86" alt="PaperMd 图标" />
+
+# PaperMd
+
+[English](README.md) · [功能说明](docs/guides/papermd.md) · [示例文稿](docs/guides/sample) · [Windows 交接指南](docs/guides/windows-x64-handoff.md) · [双端验证进度](https://github.com/Tinkerzyx/papermd/issues/1)
+
+PaperMd 是面向论文写作的桌面 Markdown 编辑器。独立维护的本地衍生版，由 Codex 辅助开发。基线标签为 `papermd-baseline-0.1.10`，包含共用源码、测试、技术说明和图标素材。
+
+## 写作与排版
+
+- 在 Source 与 Live 之间切换。紧凑模式保留源文件空行，审阅模式支持定位和接受 `{++新增文字++}`。
+- 正文与表格内支持 MathJax 公式。图、表、公式按章节独立计数，支持交叉引用、点击定位和公式悬浮预览。
+- 正文、六级标题、表格、图表标题和独立公式可分别排版。支持中西文字体、磅值、行距、文档网格和独立界面缩放。
+- Word 导出包含可编辑公式、原生编号和引用、三线表及带标题的图片。PDF、HTML 和图片导出也使用排版设置。
+- 保留文件树、标签页、搜索替换、代码高亮、图表、文件监控、历史版本和恢复功能。
+
+## 开发与验证
+
+macOS Apple silicon 版已在本机编译、安装和试用。Windows x64 使用同一套源码，安装、启动、字体度量和桌面 Word 实测进度见 [Issue #1](https://github.com/Tinkerzyx/papermd/issues/1)。Linux 沿用上游实现，本衍生版尚未独立验收。
+
+开发前阅读 [AGENTS.md](AGENTS.md) 和 [贡献指南](CONTRIBUTING.md)。安装依赖用 `pnpm install --frozen-lockfile`，开发用 `pnpm dev`，完整检查用 `pnpm verify`。从功能分支提交 PR 到本仓库的 `main`，合并前记录 macOS 与 Windows 的验证结果。公开反馈请使用合成样例，勿上传真实论文或未脱敏日志。
+
+## 来源与许可
+
+基于 [Zuixi/oh-my-md](https://github.com/Zuixi/oh-my-md) 的 `ef82285` 提交。Copyright 2026 oh-my-md contributors。保留[修改声明](NOTICE)、[Apache 2.0 许可](LICENSE)、[第三方声明](THIRD_PARTY_NOTICES.md)及 [Apple silicon 依赖清单](apps/desktop/DEPENDENCY_LICENSES.txt)。PaperMd 使用独立应用标识，已停用上游更新通道。
+
+<details>
+<summary>展开 oh-my-md 的上游说明和下载链接</summary>
+
 <div align="center">
   <img src="docs/images/logo.png" width="110" alt="oh-my-md 应用图标" />
 
@@ -166,6 +195,8 @@ pnpm dev        # 启动应用
 
 ## 键盘快捷键
 
+用 `⌘+` 或 `⌘=` 放大界面，`⌘−` 缩小，`⌘0` 恢复 100%。也可在状态栏或设置 → 通用中选择 75% 到 200%。应用会记住上次的比例，文档排版与导出保持不变。
+
 排版都在熟悉的按键上（`⌘B`、`⌘I`、`⌘1`–`⌘6`……），所有命令都能从命令面板（`⇧⌘P`）搜到——无需记忆。完整对照见[快捷键指南](./docs/guides/keyboard-shortcuts.md)。Windows 与 Linux 使用对应的 Ctrl 快捷键。
 
 ## 文档
@@ -202,3 +233,5 @@ pnpm dev        # 启动应用
 ## 许可证
 
 [Apache-2.0](./LICENSE)
+
+</details>

@@ -421,7 +421,8 @@ export class TableWidget extends BlockWidget implements TableWidgetHost {
 
   private bindCellHover(wrap: HTMLElement, el: HTMLElement, row: number, col: number) {
     el.addEventListener("mouseover", () => {
-      domOwner.get(wrap)?.setTargetCell(wrap, row, col)
+      // The path to the toolbar usually crosses unrelated cells, including the header.
+      if (!tableInputControllers.has(wrap)) domOwner.get(wrap)?.setTargetCell(wrap, row, col)
     })
   }
 

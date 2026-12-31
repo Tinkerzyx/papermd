@@ -24,9 +24,11 @@ export type CellNode =
   | { type: "text"; text: string }
   | { type: "code"; text: string }
   | { type: "math"; text: string }
+  | { type: "equation-ref"; text: string }
   | { type: "em"; children: CellNode[] }
   | { type: "strong"; children: CellNode[] }
   | { type: "del"; children: CellNode[] }
+  | { type: "review-addition"; children: CellNode[] }
   | { type: "mark"; children: CellNode[] }
   | { type: "underline"; children: CellNode[] }
   | { type: "kbd"; children: CellNode[] }
@@ -72,7 +74,7 @@ export function decodeShieldedPipes(text: string): string {
 
 // 语法标记节点本身不渲染，只用于在遍历时定位真正的文本内容。
 export const CELL_HIDDEN_NODES: ReadonlySet<string> = new Set([
-  "EmphasisMark", "StrikethroughMark", "HighlightMark", "UnderlineMark", "KbdMark",
+  "CriticAdditionMark", "EmphasisMark", "StrikethroughMark", "HighlightMark", "UnderlineMark", "KbdMark",
   "LinkMark", "CodeMark", "MathMark", "HeaderMark", "ListMark", "QuoteMark",
   "TaskMarker", "URL", "CodeInfo", "TableDelimiter", "RiseMark",
 ])
@@ -112,6 +114,7 @@ function cellChild(node: SyntaxNode, src: string, ctx: CellContext): CellNode | 
     case "Emphasis": return { type: "em", children: cellChildren(node, src, ctx) }
     case "StrongEmphasis": return { type: "strong", children: cellChildren(node, src, ctx) }
     case "Strikethrough": return { type: "del", children: cellChildren(node, src, ctx) }
+    case "CriticAddition": return { type: "review-addition", children: cellChildren(node, src, ctx) }
     case "Highlight": return { type: "mark", children: cellChildren(node, src, ctx) }
     case "Underline": return { type: "underline", children: cellChildren(node, src, ctx) }
     case "Kbd": return { type: "kbd", children: cellChildren(node, src, ctx) }
@@ -121,6 +124,7 @@ function cellChild(node: SyntaxNode, src: string, ctx: CellContext): CellNode | 
       const text = betweenMarks(node, src, "CodeMark")
       return { type: "code", text: ctx.gfmPipes ? decodeShieldedPipes(text) : text }
     }
+    case "EquationReference": return { type: "equation-ref", text: src.slice(node.from, node.to) }
     case "InlineMath":
     case "MathBlock": return { type: "math", text: betweenMarks(node, src, "MathMark") }
     case "Link":

@@ -322,6 +322,12 @@ function makeFakeView(spec: FakeViewSpec): EditorView {
     defaultLineHeight: spec.defaultLineHeight ?? LINE_H,
     documentTop: DOC_TOP,
     coordsAtPos,
+    domAtPos: (pos: number) => {
+      const node = document.createElement('div')
+      node.className = 'cm-line'
+      styles.set(node, { ...fakeStyle(0, 0), lineHeight: `${rowHeightOf(doc.lineAt(pos).number)}px` })
+      return { node, offset: 0 }
+    },
     posAtCoords,
     lineBlockAt: (pos: number) =>
       blocks.find(b => b.from <= pos && pos <= b.to) ?? blocks[blocks.length - 1],

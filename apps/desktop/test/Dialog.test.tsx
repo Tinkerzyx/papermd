@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import type { EditorView } from "@codemirror/view"
 import type { CreateEditorOptions } from "../src/Editor"
@@ -165,11 +165,11 @@ describe("global shortcut isolation (UX-01)", () => {
     await harness.openIntoActive("/notes/doc.md", "saved")
 
     fireEvent.keyDown(window, { key: "p", shiftKey: true, metaKey: true })
-    await waitFor(() => expect(screen.getByRole("combobox")).toBeTruthy())
+    await waitFor(() => expect(within(screen.getByRole("dialog")).getByRole("combobox")).toBeTruthy())
 
     fireEvent.keyDown(window, { key: "w", metaKey: true })
 
-    expect(screen.getByRole("combobox")).toBeTruthy()
+    expect(within(screen.getByRole("dialog")).getByRole("combobox")).toBeTruthy()
     expect(document.querySelectorAll(".topbar-tabs .tab")).toHaveLength(1)
     expectPathShown("/notes/doc.md")
   })

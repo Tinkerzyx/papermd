@@ -1,3 +1,4 @@
+// Modified for PaperMd from oh-my-md (Apache-2.0). See NOTICE.
 /**
  * The imperative document domain, as one composition unit: guarded saving and
  * its conflict binding, the open coordinator, file-tree actions, ordered-list
@@ -15,6 +16,8 @@ import {
 import type { Text } from "@codemirror/state"
 import { errorMessage, type DesktopServices } from "./desktopServices"
 import type { DocumentStore } from "./documentStore"
+import { useInterfaceZoom, zoomCommands } from "./InterfaceZoomControl"
+import type { InterfaceZoom } from "./interfaceZoom"
 import type { EditorRegistry } from "./editorRegistry"
 import type { DocumentViews } from "./documentViews"
 import type { TabLifecycle } from "./appTabs"
@@ -24,6 +27,7 @@ import type { AppTheme } from "./theme"
 import { resolveTheme } from "./theme"
 import type { UserSettings } from "./settings"
 import { pageSetupFromSettings } from "./settings"
+import { wordTypography } from "./wordTypography"
 import type { EditorSession } from "./session"
 import type { Workspace } from "./workspace"
 import { baseName, openFolder } from "./workspace"
@@ -40,7 +44,6 @@ import { useConflictSaveBinding } from "./conflictSaveBinding"
 import { createPendingRecoveryCanceller, clearRecoveryRecord } from "./recoveryCleanup"
 import { buildAppCommands } from "./appCommands"
 import type { AppCommand } from "./commands"
-import type { UpdateCoordinator } from "./updateCoordinator"
 import type { FindReplaceHandle } from "./useFindReplace"
 import { useFindReplace } from "./useFindReplace"
 import { useWorkspaceSearch, type WorkspaceSearchState } from "./useWorkspaceSearch"
@@ -65,7 +68,6 @@ export interface DocumentCoordinatorsHost {
   readonly isActiveSafeMode: () => boolean
   /** Workspace folder for the search panel. */
   readonly folder: string | null
-  readonly updateCoordinatorRef: RefObject<UpdateCoordinator | null>
   readonly openCoordinatorRef: MutableRefObject<DocumentOpen | null>
   readonly saveFileRef: MutableRefObject<(
     tabId: number,
@@ -98,6 +100,7 @@ export interface DocumentCoordinatorsHost {
   readonly rememberRecent: (path: string) => void
   readonly reportUserError: (message: string) => void
   readonly showTransientStatus: (message: string) => void
+  readonly onCheckForUpdates?: () => void
   readonly setConflictFocusToken: (update: (token: number) => number) => void
   readonly onSkippedMarkers: () => void
   readonly setTheme: Dispatch<SetStateAction<AppTheme>>
@@ -134,6 +137,7 @@ export interface DocumentCoordinators {
   readonly history: ReturnType<typeof useSnapshotHistory>
   readonly openFile: () => Promise<void>
   readonly chooseFolder: () => Promise<void>
+  readonly zoom: InterfaceZoom
   readonly commandsRef: RefObject<AppCommand[]>
 }
 
@@ -351,15 +355,20 @@ export function useDocumentCoordinators(
     exportOptions: () => ({
       width: host.settings.exportWidth,
       scale: host.settings.exportScale,
+      htmlLayout: host.settings.exportHtmlLayout,
       theme: resolveTheme(host.theme),
       page: pageSetupFromSettings(host.settings),
+      typographySettings: host.settings,
+      wordTypography: wordTypography(host.settings),
     }),
     showTransientStatus: host.showTransientStatus,
-    updateCoordinatorRef: host.updateCoordinatorRef,
+    onCheckForUpdates: host.onCheckForUpdates,
     pasteOptions: views.pasteOptions,
     imageInsertOptions: views.imageInsertOptions,
     documentScaleRegistry,
   })
+  const zoom = useInterfaceZoom(services, registry)
+  commands.push(...zoomCommands(zoom, host.t))
   const commandsRef = useRef(commands)
   commandsRef.current = commands
 
@@ -377,6 +386,7 @@ export function useDocumentCoordinators(
     openFile,
     chooseFolder,
     commandsRef,
+    zoom,
     search,
     findReplace,
     history,

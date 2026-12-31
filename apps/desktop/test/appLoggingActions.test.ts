@@ -50,7 +50,7 @@ describe("restartToApplyLogging", () => {
     }))
     expect(restartApp).not.toHaveBeenCalled()
     expect(reportError).toHaveBeenCalledExactlyOnceWith(
-      "oh-my-md did not finish saving session state in time, so the update was not installed. Your documents are safe.",
+      "PaperMd did not finish saving session state in time, so the update was not installed. Your documents are safe.",
     )
   })
 
@@ -109,7 +109,7 @@ describe("settings must reach disk before the restart", () => {
     expect(prepareUpdateRestart).not.toHaveBeenCalled()
     expect(restartApp).not.toHaveBeenCalled()
     expect(reportError).toHaveBeenCalledExactlyOnceWith(
-      "The logging setting could not be saved to disk, so oh-my-md was not restarted.",
+      "The logging setting could not be saved to disk, so PaperMd was not restarted.",
     )
   })
 

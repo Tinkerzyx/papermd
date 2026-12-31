@@ -148,6 +148,21 @@ describe("engine live-preview perf budget (PERF-01 / PERF-03)", () => {
       }))
   }, 240_000)
 
+  it("keeps compact paragraph folding under the full-tree typing budget", () => {
+    expectWithinBudget("compact rich 4.8k full-tree", FULL_TREE_BUDGET, () =>
+      measureTyping(RICH_350K, {
+        mode: "live", tree: "complete", drain: true, keystrokes: 60,
+        compactMode: true, policy: STANDARD_PERFORMANCE_POLICY,
+      }))
+  }, 240_000)
+
+  it("keeps compact large-document typing and deferred work under the windowed budget", () =>
+    expectWithinBudgetAsync("compact rich 1MB windowed + microtasks", WINDOWED_1MB_BUDGET, () =>
+      measureTypingWithMicrotasks(RICH_1MB, {
+        mode: "live", tree: "steady", safeWindow: true, keystrokes: 60,
+        caret: WINDOWED_CARET, compactMode: true, policy: WINDOWED_PERFORMANCE_POLICY,
+      })), 240_000)
+
   it("keeps a full-tree keystroke + microtasks in the 4 800-paragraph document under budget", () =>
     expectWithinBudgetAsync("rich 4.8k full-tree drained + microtasks", FULL_TREE_BUDGET, () =>
       measureTypingWithMicrotasks(RICH_350K, {

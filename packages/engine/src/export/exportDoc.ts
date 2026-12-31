@@ -1,3 +1,4 @@
+import { extractEquations, type EquationSnapshot } from "../math/model"
 import { syntaxTree } from "@codemirror/language"
 import type { EditorState } from "@codemirror/state"
 import type { Parser, SyntaxNode } from "@lezer/common"
@@ -10,6 +11,7 @@ import {
 } from "../semantic/references"
 
 export interface ExportContext {
+  readonly equations: EquationSnapshot
   readonly topNode: SyntaxNode
   readonly refs: MarkdownReferenceContext
   readonly nextHeadingId: (plainText: string) => string
@@ -22,6 +24,7 @@ export function prepareExportDocument(state: EditorState): ExportContext {
   const nextHeadingId = createHeadingIdGenerator()
   if (liveTree.length >= state.doc.length) {
     return {
+      equations: extractEquations(liveTree, state.doc),
       topNode: liveTree.topNode,
       refs: snapshotReferenceContext(state),
       nextHeadingId,
@@ -31,6 +34,7 @@ export function prepareExportDocument(state: EditorState): ExportContext {
   const source = state.doc.toString()
   const fullTree = detachedParser.parse(source)
   return {
+    equations: extractEquations(fullTree, state.doc),
     topNode: fullTree.topNode,
     refs: referenceContextForTree(fullTree, source.length, (from, to) => state.doc.sliceString(from, to)),
     nextHeadingId,

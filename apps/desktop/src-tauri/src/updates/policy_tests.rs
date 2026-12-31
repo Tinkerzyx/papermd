@@ -308,3 +308,12 @@ fn prepare_update_restart_result_serializes_camel_case_variants() {
         r#"{"kind":"timedOut"}"#
     );
 }
+
+#[test]
+fn local_papermd_has_no_update_authority() {
+    let capability = resolve_update_capability();
+    assert!(!capability.check && !capability.install);
+    assert_eq!(capability.reason, Some(UpdateCapabilityReason::Unsupported));
+    assert!(enforce_check_capability(&capability).is_err());
+    assert!(enforce_install_capability(&capability).is_err());
+}

@@ -22,7 +22,7 @@ describe("AboutDialog", () => {
       <AboutDialog isOpen={true} services={makeServices()} onClose={vi.fn()} />,
     )
 
-    expect(screen.getByRole("dialog", { name: "About oh-my-md" })).toBeTruthy()
+    expect(screen.getByRole("dialog", { name: "About PaperMd" })).toBeTruthy()
     expect(container.querySelector(".about-icon")).toBeTruthy()
     expect(await screen.findByText("Version 0.1.5")).toBeTruthy()
     expect(await screen.findByText("Built 2026-11-24")).toBeTruthy()

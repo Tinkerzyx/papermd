@@ -12,7 +12,7 @@ import {
   type UserSettings,
 } from "./settings"
 import { useT } from "./i18n"
-import { SettingsRow, SettingsSegmented, SettingsSwitch } from "./SettingsControls"
+import { SettingsRow, SettingsSectionTabs, SettingsSegmented, SettingsSwitch } from "./SettingsControls"
 
 interface ExportSettingsSectionProps {
   settings: UserSettings
@@ -94,60 +94,106 @@ function MarginNumberInput({ id, value, onCommit }: MarginNumberInputProps) {
   )
 }
 
-export function ExportSettingsSection({ settings, onUpdate }: ExportSettingsSectionProps) {
-  const t = useT()
+const EXPORT_TABS = ["general", "image", "pdf", "html", "word"] as const
+type ExportTab = typeof EXPORT_TABS[number]
 
+export function ExportSettingsSection(props: ExportSettingsSectionProps) {
+  const t = useT()
+  const [activeTab, setActiveTab] = useState<ExportTab>("general")
+  return (
+    <div className="settings-section">
+      <h3 className="settings-section-title">{t("settings.section.export")}</h3>
+      <SettingsSectionTabs prefix="export" label={t("settings.export.formats")}
+        tabs={EXPORT_TABS} activeTab={activeTab} onChange={setActiveTab}
+        tabLabel={tab => t(`settings.export.tab.${tab}`)} />
+      <div role="tabpanel" id={`export-panel-${activeTab}`} aria-labelledby={`export-tab-${activeTab}`}>
+        {activeTab === "general" && <PageSettings {...props} />}
+        {activeTab === "image" && <ImageSettings {...props} />}
+        {activeTab === "html" && <HtmlSettings {...props} />}
+      </div>
+    </div>
+  )
+}
+
+function HtmlSettings({ settings, onUpdate }: ExportSettingsSectionProps) {
+  const t = useT()
+  return (
+    <div className="settings-card">
+      <SettingsRow
+        labelId="setting-export-html-layout-label"
+        label={t("settings.export.html.layout")}
+        note={t("settings.export.html.note")}
+        control={
+          <SettingsSegmented<UserSettings["exportHtmlLayout"]>
+            labelledBy="setting-export-html-layout-label"
+            value={settings.exportHtmlLayout}
+            options={[
+              { value: "paged", label: t("settings.export.html.paged") },
+              { value: "continuous", label: t("settings.export.html.continuous") },
+            ]}
+            onChange={exportHtmlLayout => onUpdate({ exportHtmlLayout })}
+          />
+        }
+      />
+    </div>
+  )
+}
+
+function ImageSettings({ settings, onUpdate }: ExportSettingsSectionProps) {
+  const t = useT()
   const scaleOptions = EXPORT_SCALE_OPTIONS.map(scale => ({
     value: scale as ExportScale,
     label: t(`settings.export.scale.${scale}`),
   }))
 
+  return (
+    <div className="settings-card">
+      <SettingsRow
+        htmlFor="setting-export-width"
+        label={t("settings.label.exportWidth")}
+        control={(
+          <select
+            id="setting-export-width"
+            className="settings-select"
+            value={settings.exportWidth}
+            onChange={e => onUpdate({ exportWidth: Number(e.target.value) })}
+          >
+            {EXPORT_WIDTH_PRESETS.map(preset => (
+              <option key={preset.value} value={preset.value}>
+                {t(preset.labelKey)}
+              </option>
+            ))}
+          </select>
+        )}
+      />
+
+      <SettingsRow
+        labelId="setting-export-scale-label"
+        label={t("settings.label.exportScale")}
+        note={t("settings.export.pixelWidth", { width: settings.exportWidth * settings.exportScale })}
+        control={(
+          <SettingsSegmented
+            labelledBy="setting-export-scale-label"
+            value={settings.exportScale}
+            options={scaleOptions}
+            onChange={exportScale => onUpdate({ exportScale })}
+          />
+        )}
+      />
+    </div>
+  )
+}
+
+function PageSettings({ settings, onUpdate }: ExportSettingsSectionProps) {
+  const t = useT()
   const orientationOptions = EXPORT_ORIENTATIONS.map(orientation => ({
     value: orientation as ExportOrientation,
     label: t(`settings.export.orientation.${orientation}`),
   }))
 
   return (
-    <div className="settings-section">
-      <h3 className="settings-section-title">{t("settings.section.export")}</h3>
-
-      <h4 className="settings-subheading">{t("settings.export.group.image")}</h4>
-      <div className="settings-card">
-        <SettingsRow
-          htmlFor="setting-export-width"
-          label={t("settings.label.exportWidth")}
-          control={(
-            <select
-              id="setting-export-width"
-              className="settings-select"
-              value={settings.exportWidth}
-              onChange={e => onUpdate({ exportWidth: Number(e.target.value) })}
-            >
-              {EXPORT_WIDTH_PRESETS.map(preset => (
-                <option key={preset.value} value={preset.value}>
-                  {t(preset.labelKey)}
-                </option>
-              ))}
-            </select>
-          )}
-        />
-
-        <SettingsRow
-          labelId="setting-export-scale-label"
-          label={t("settings.label.exportScale")}
-          note={t("settings.export.pixelWidth", { width: settings.exportWidth * settings.exportScale })}
-          control={(
-            <SettingsSegmented
-              labelledBy="setting-export-scale-label"
-              value={settings.exportScale}
-              options={scaleOptions}
-              onChange={exportScale => onUpdate({ exportScale })}
-            />
-          )}
-        />
-      </div>
-
-      <h4 className="settings-subheading">{t("settings.export.group.pdf")}</h4>
+    <>
+      <p className="settings-spacing-note">{t("settings.export.shared")}</p>
       <div className="settings-card">
         <SettingsRow
           htmlFor="setting-export-paper"
@@ -236,6 +282,6 @@ export function ExportSettingsSection({ settings, onUpdate }: ExportSettingsSect
           )}
         />
       </div>
-    </div>
+    </>
   )
 }

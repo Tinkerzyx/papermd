@@ -1,3 +1,5 @@
+import { EquationReferenceWidget } from "../math/referenceWidget"
+import { figureCandidate } from "../figures/model"
 import type { SyntaxNodeRef } from "@lezer/common"
 import type { EditorState } from "@codemirror/state"
 import { Decoration } from "@codemirror/view"
@@ -5,7 +7,7 @@ import { cursorInside, type DecoSpec } from "./types"
 import { EntityWidget, EmojiWidget } from "./widgets"
 import { InlineMathWidget } from "./widgets/math"
 import { imageResolver, ImageWidget } from "./widgets/image"
-import { isEffectiveHeading } from "../semantic/heading"
+import { headingAttributes, isEffectiveHeading } from "../semantic/heading"
 import { imageParts } from "../semantic/image"
 import { editorReferenceContext } from "../semantic/references"
 import { escapeParts, hardBreakParts } from "../semantic/breaks"
@@ -42,17 +44,19 @@ function markDeco(cssClass: string): Decoration {
 }
 
 /** One pair of heading line styles per level; the active one carries the level badge. */
-function headingLineDecos(cssClass: string): HeadingLineDecos {
-  const cached = HEADING_LINE_DECOS.get(cssClass)
+function headingLineDecos(cssClass: string, boundary: "" | "before" | "after" | "both" = ""): HeadingLineDecos {
+  const key = `${cssClass}:${boundary}`
+  const cached = HEADING_LINE_DECOS.get(key)
   if (cached) return cached
+  const spacing = boundary === "both" ? " omd-heading-before omd-heading-after" : boundary ? ` omd-heading-${boundary}` : ""
   const created: HeadingLineDecos = {
-    plain: Decoration.line({ class: cssClass }),
+    plain: Decoration.line({ class: cssClass + spacing }),
     active: Decoration.line({
-      class: `${cssClass} omd-h-active`,
+      class: `${cssClass} omd-h-active${spacing}`,
       attributes: { "data-omd-h": cssClass.slice(-1) },
     }),
   }
-  HEADING_LINE_DECOS.set(cssClass, created)
+  HEADING_LINE_DECOS.set(key, created)
   return created
 }
 
@@ -120,10 +124,17 @@ export function inlineRules(node: SyntaxNodeRef, state: EditorState, out: DecoSp
     // no other level cue, so the badge answers "which level?" only during editing.
     // Inclusive end (`node.to + 1`): clicking at the end of a heading (`head === node.to`)
     // still edits that heading.
+    const attributes = headingAttributes(node.node, state.doc)
+    if (attributes) out.push({
+      from: attributes.from, to: attributes.to,
+      tag: "replace:HeadingAttributes", deco: DECO_REPLACE_EMPTY,
+    })
     const active = cursorInside(state, node.from, node.to + 1)
     const classes = active ? `${headingClass} omd-h-active` : headingClass
-    const lineDecos = headingLineDecos(headingClass)
     const firstLine = state.doc.lineAt(node.from)
+    const underline = node.name.startsWith("Setext") ? node.node.getChild("HeaderMark") : null
+    const lastContentLine = underline ? state.doc.lineAt(underline.from).number - 1 : firstLine.number
+    const lineDecos = headingLineDecos(headingClass, firstLine.number === lastContentLine ? "both" : "before")
     out.push({
       from: firstLine.from, to: firstLine.from, tag: `line:${classes}`,
       deco: active ? lineDecos.active : lineDecos.plain,
@@ -164,7 +175,7 @@ export function inlineRules(node: SyntaxNodeRef, state: EditorState, out: DecoSp
         const line = state.doc.line(num)
         out.push({
           from: line.from, to: line.from, tag: `line:${headingClass}`,
-          deco: lineDecos.plain,
+          deco: headingLineDecos(headingClass, num === lastContentLine ? "after" : "").plain,
         })
       }
     }
@@ -189,6 +200,9 @@ export function inlineRules(node: SyntaxNodeRef, state: EditorState, out: DecoSp
     case "Autolink":       return foldLink(node, state, out)
     case "Image": {
       if (cursorInside(state, node.from, node.to)) return
+      const paragraph = node.node.parent
+      // A figure label edits the same image source, including its closing boundary.
+      if (paragraph && cursorInside(state, node.to, paragraph.to + 1) && figureCandidate(paragraph, state.doc)?.label) return
       // 语义走 imageParts：inline 与引用式图片、格式化/实体 alt、title 同一个 accessor 给出。
       // 未解析的引用（没有定义）没有可用目标 —— 保留源码可见，绝不渲染空 widget。
       const parts = imageParts(node.node, editorReferenceContext(state))
@@ -204,6 +218,12 @@ export function inlineRules(node: SyntaxNodeRef, state: EditorState, out: DecoSp
           ),
         }),
       })
+      return
+    }
+    case "EquationReference": {
+      if (cursorInside(state, node.from, node.to)) return
+      out.push({ from: node.from, to: node.to, tag: "widget:equation-ref",
+        deco: Decoration.replace({ widget: new EquationReferenceWidget(state.sliceDoc(node.from, node.to)) }) })
       return
     }
     case "InlineMath": {

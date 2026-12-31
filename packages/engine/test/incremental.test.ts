@@ -13,6 +13,7 @@ import { blockSelectionOverlay } from "../src/decorations/blockSelectionOverlay"
 import { blockWidgetSelectionExtension } from "../src/decorations/blockSelectionLayer"
 import { liveBuildDriver } from "../src/decorations/buildDriver"
 import { blockMotionKeymap } from "../src/navigation/blockEntry"
+import { layoutScrollStabilization } from "../src/navigation/layoutScroll"
 import { ImageWidget } from "../src/decorations/widgets/image"
 import { livePreviewExt } from "../src/modes/livePreview"
 import { orderedRenumber } from "../src/lists/ordered"
@@ -347,6 +348,7 @@ describe("incremental live decorations", () => {
       codeEditingField,
       livePreviewField,
       liveBuildDriver,
+      layoutScrollStabilization,
       blockSelectionOverlay,
       blockWidgetSelectionExtension,
       blockMotionKeymap,

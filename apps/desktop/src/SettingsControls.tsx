@@ -197,3 +197,37 @@ export function SettingsThemePicker({ labelledBy, value, onChange }: SettingsThe
     </div>
   )
 }
+
+/** Horizontal sub-navigation within a preferences category. */
+export function SettingsSectionTabs<T extends string>({ prefix, label, tabs, activeTab, onChange, tabLabel }: {
+  prefix: string
+  label: string
+  tabs: readonly T[]
+  activeTab: T
+  onChange: (tab: T) => void
+  tabLabel: (tab: T) => string
+}) {
+  const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    let next = index
+    if (event.key === "ArrowRight") next = (index + 1) % tabs.length
+    else if (event.key === "ArrowLeft") next = (index + tabs.length - 1) % tabs.length
+    else if (event.key === "Home") next = 0
+    else if (event.key === "End") next = tabs.length - 1
+    else return
+    event.preventDefault()
+    onChange(tabs[next])
+    event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next]?.focus()
+  }
+  return (
+    <div className="settings-segmented settings-section-tabs" role="tablist"
+      aria-label={label} aria-orientation="horizontal">
+      {tabs.map((tab, index) => <button type="button" key={tab} role="tab"
+        id={`${prefix}-tab-${tab}`} aria-controls={`${prefix}-panel-${tab}`}
+        aria-selected={activeTab === tab} tabIndex={activeTab === tab ? 0 : -1}
+        className={`settings-segmented-item${activeTab === tab ? " settings-segmented-item-active" : ""}`}
+        onClick={() => onChange(tab)} onKeyDown={event => onKeyDown(event, index)}>
+        {tabLabel(tab)}
+      </button>)}
+    </div>
+  )
+}

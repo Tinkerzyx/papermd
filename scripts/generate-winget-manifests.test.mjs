@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { spawnSync } from "node:child_process"
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs"
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
@@ -10,12 +10,13 @@ import {
   WINGET_PACKAGE_ID,
   buildWingetManifests,
   readTauriMetadata,
+  writeWingetManifests,
 } from "./generate-winget-manifests.mjs"
 
 const SCRIPT = fileURLToPath(new URL("./generate-winget-manifests.mjs", import.meta.url))
 const SAMPLE_SHA = "d10d114dff36420a017241ead3f7295263f09cee4835849377f7fae95fc1739a"
 
-test("generates all four WinGet manifests with expected URL, uppercase SHA256, and Tauri metadata", (t) => {
+test("the local build cannot generate manifests using the upstream package identity", (t) => {
   const outDir = mkdtempSync(join(tmpdir(), "omd-winget-"))
   t.after(() => rmSync(outDir, { recursive: true, force: true }))
 
@@ -34,7 +35,20 @@ test("generates all four WinGet manifests with expected URL, uppercase SHA256, a
     ],
     { encoding: "utf8" },
   )
-  assert.equal(result.status, 0, result.stderr || result.stdout)
+  assert.notEqual(result.status, 0)
+  assert.match(result.stderr, /Refusing to publish PaperMd as Zuixi\.oh-my-md/)
+  assert.equal(existsSync(join(outDir, "manifests")), false)
+})
+
+test("generates all four upstream manifests with expected URL, uppercase SHA256, and Tauri metadata", (t) => {
+  const outDir = mkdtempSync(join(tmpdir(), "omd-winget-"))
+  t.after(() => rmSync(outDir, { recursive: true, force: true }))
+  const tauriConfPath = join(outDir, "upstream.json")
+  writeFileSync(tauriConfPath, JSON.stringify({
+    productName: "oh-my-md",
+    bundle: { publisher: "oh-my-md Contributors", shortDescription: "Markdown editor" },
+  }))
+  writeWingetManifests({ outDir, tauriConfPath, version: "0.1.6", sha256: SAMPLE_SHA, releaseDate: "2026-11-25" })
 
   const dir = join(outDir, "manifests", "z", "Zuixi", "oh-my-md", "0.1.6")
   const versionFile = join(dir, `${WINGET_PACKAGE_ID}.yaml`)
@@ -46,7 +60,7 @@ test("generates all four WinGet manifests with expected URL, uppercase SHA256, a
     assert.ok(existsSync(file), `missing generated manifest: ${file}`)
   }
 
-  const meta = readTauriMetadata()
+  const meta = readTauriMetadata(tauriConfPath)
   const versionYaml = readFileSync(versionFile, "utf8")
   const installerYaml = readFileSync(installerFile, "utf8")
   const enLocaleYaml = readFileSync(enLocaleFile, "utf8")

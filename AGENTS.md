@@ -1,6 +1,19 @@
-# oh-my-md
+# PaperMd
 
-> **What is this?** A cross-platform, open-source desktop Markdown editor built around CodeMirror 6 live preview and a Tauri 2 host. macOS, Windows (NSIS/MSI), and Linux (AppImage/deb/rpm) are first-class targets; platform branches go only through `apps/desktop/src/platform.ts` (TS, unknown → macOS) or `cfg!(target_os = …)` (Rust). Export invariant: every format (HTML, PDF, PNG) ships on all three platforms (paginated native PDF on macOS, Windows, and Linux).
+## PaperMd cross-platform workflow
+
+- Work in `Tinkerzyx/papermd`. The immutable baseline is `papermd-baseline-0.1.10`. Keep one shared source tree. Preserve the separate app ID, licensing and disabled upstream update channel.
+- For the first Windows x64 run, follow [the handoff](docs/guides/windows-x64-handoff.md) and [tracking issue #1](https://github.com/Tinkerzyx/papermd/issues/1). Use [the sample](docs/guides/sample) for public evidence. A successful build alone leaves installed-app and Word checks pending.
+- Use linked issues, topic branches based on current `origin/main`, and PRs to this repository. Include macOS and Windows results for the same candidate. Mark missing hardware checks explicitly. Keep raw logs, private documents and signing material out of Git and public reports. The inherited release workflows are for upstream distribution.
+- The following delivery authorization applies only on the original development Mac. Windows contributors should use the NSIS steps in the handoff. Other machines need their owner's authorization to install or replace applications.
+
+## Local macOS Delivery
+
+- After completing and validating a new local version, build the macOS `.app`, replace `/Applications/PaperMd.app`, register it with Launch Services, and launch the installed copy. The user has authorized replacing the previous app bundle on each delivery.
+- PaperMd and upstream oh-my-md are independent installations. Keep `/Applications/oh-my-md.app` and its data intact. Apply deliveries only to PaperMd and never repeat the one-time preference copy.
+- Quit the running app normally before replacing it so its save/session flow can finish. Preserve user documents, settings, recovery drafts, and application data; replace only the app bundle. If quitting is blocked by a save prompt, let the user resolve it before installation.
+
+> **What is this?** A cross-platform, open-source desktop Markdown editor built around CodeMirror 6 live preview and a Tauri 2 host. macOS, Windows (NSIS/MSI), and Linux (AppImage/deb/rpm) are first-class targets; platform branches go only through `apps/desktop/src/platform.ts` (TS, unknown → macOS) or `cfg!(target_os = …)` (Rust). Export invariant: every format (HTML, PDF, PNG, DOCX) ships on all three platforms (paginated native PDF on macOS, Windows, and Linux).
 >
 > **Progressive disclosure:** Read this file, every applicable ancestor `AGENTS.md`, then the nearest guide before editing. Rules accumulate; a deeper guide overrides only a conflicting local rule, not the rest of its parents. Follow explicit cross-directory links too: a `Scope` description does not extend filesystem inheritance. For tests, also read the guide governing the behavior under test.
 

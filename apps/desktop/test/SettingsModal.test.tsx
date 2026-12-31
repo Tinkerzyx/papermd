@@ -6,7 +6,7 @@ import { DEFAULT_SETTINGS, FONT_FAMILY_PRESETS, type UserSettings } from "../src
 import { initLocale } from "../src/i18n"
 import type { LogStateView } from "../src/logging"
 
-function openTab(name: "General" | "Editor" | "Export" | "Logging") {
+function openTab(name: "General" | "Editor" | "Typography" | "Export" | "Logging") {
   fireEvent.click(screen.getByRole("tab", { name }))
 }
 
@@ -41,19 +41,26 @@ describe("SettingsModal", () => {
     expect(screen.getByLabelText("Language")).toBeTruthy()
     expect(screen.getByRole("radiogroup", { name: "Default Mode" })).toBeTruthy()
 
-    // ArrowDown moves to Editor; End jumps to Logging; Home returns to General.
+    // End reaches the last category and ArrowUp returns to Logging.
     fireEvent.keyDown(generalTab, { key: "ArrowDown" })
     expect(screen.getByRole("tab", { name: "Editor" }).getAttribute("aria-selected")).toBe("true")
+    expect(screen.getByLabelText("Spellcheck")).toBeTruthy()
+    expect(screen.queryByLabelText("Font Size")).toBeNull()
+    fireEvent.keyDown(screen.getByRole("tab", { name: "Editor" }), { key: "ArrowDown" })
+    expect(screen.getByRole("tab", { name: "Typography" }).getAttribute("aria-selected")).toBe("true")
     expect(screen.getByLabelText("Font Size")).toBeTruthy()
     expect(screen.getByLabelText("Line Height")).toBeTruthy()
-    expect(screen.getByRole("radiogroup", { name: "Tab Size" })).toBeTruthy()
-    expect(screen.getByLabelText("Spellcheck")).toBeTruthy()
+    expect(screen.getByRole("radiogroup", { name: "First-line Indent" })).toBeTruthy()
 
-    fireEvent.keyDown(screen.getByRole("tab", { name: "Editor" }), { key: "End" })
+    fireEvent.keyDown(screen.getByRole("tab", { name: "Typography" }), { key: "End" })
+    const about = screen.getByRole("tab", { name: "About" })
+    expect(about.getAttribute("aria-selected")).toBe("true")
+    fireEvent.keyDown(about, { key: "ArrowUp" })
     expect(screen.getByRole("tab", { name: "Logging" }).getAttribute("aria-selected")).toBe("true")
     expect(screen.getByLabelText("Enable verbose logging")).toBeTruthy()
 
     openTab("Export")
+    fireEvent.click(screen.getByRole("tab", { name: "Image" }))
     expect(screen.getByLabelText("Export Width")).toBeTruthy()
     expect(screen.getByRole("radiogroup", { name: "Quality" })).toBeTruthy()
   })
@@ -89,7 +96,7 @@ describe("SettingsModal", () => {
     )
     openTab("Logging")
     expect(
-      screen.getByText("Only applies when logging is on. Takes effect after restarting oh-my-md."),
+      screen.getByText("Only applies when logging is on. Takes effect after restarting PaperMd."),
     ).toBeTruthy()
   })
 
@@ -100,7 +107,7 @@ describe("SettingsModal", () => {
         settings={DEFAULT_SETTINGS}
         onSave={vi.fn()}
         onClose={vi.fn()}
-        logState={{ degraded: false, dir: "/Users/me/Library/Logs/oh-my-md", destination: { kind: "directory" } }}
+        logState={{ degraded: false, dir: "/mock/logs/PaperMd", destination: { kind: "directory" } }}
       />,
     )
     openTab("Logging")
@@ -203,12 +210,12 @@ describe("SettingsModal", () => {
     fireEvent.click(screen.getByRole("radio", { name: "Source Mode" }))
     expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ defaultMode: "source" }))
 
-    openTab("Editor")
+    openTab("Typography")
     fireEvent.change(screen.getByLabelText("Font Size"), { target: { value: "18" } })
-    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ fontSize: 18 }))
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ fontSizePt: 18 }))
 
-    fireEvent.click(screen.getByRole("radio", { name: "4 spaces" }))
-    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ tabSize: 4 }))
+    fireEvent.click(screen.getByRole("radio", { name: "4 characters" }))
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ paragraphIndent: 4 }))
   })
 
   it("closes when clicking close button, Done, or pressing Escape", () => {
@@ -237,7 +244,7 @@ describe("SettingsModal", () => {
     const customSettings: UserSettings = {
       ...DEFAULT_SETTINGS,
       theme: "dark",
-      fontSize: 22,
+      fontSizePt: 22,
       fontFamily: "Courier",
       lineHeight: 2.0,
       tabSize: 4,
@@ -266,7 +273,7 @@ describe("SettingsModal", () => {
     const customSettings: UserSettings = {
       ...DEFAULT_SETTINGS,
       theme: "dark",
-      fontSize: 22,
+      fontSizePt: 22,
       fontFamily: "Courier",
       lineHeight: 2.0,
       tabSize: 4,
@@ -299,8 +306,8 @@ describe("SettingsModal", () => {
         onClose={vi.fn()}
       />,
     )
-    openTab("Editor")
-    const trigger = screen.getByLabelText("Font Family")
+    openTab("Typography")
+    const trigger = screen.getByLabelText("Chinese Font")
     expect(trigger.tagName).toBe("BUTTON")
     expect(trigger.textContent).toBe("System Default")
   })
@@ -316,8 +323,8 @@ describe("SettingsModal", () => {
         listSystemFonts={vi.fn(async () => ["Arial", "Menlo"])}
       />,
     )
-    openTab("Editor")
-    fireEvent.click(screen.getByLabelText("Font Family"))
+    openTab("Typography")
+    fireEvent.click(screen.getByLabelText("Chinese Font"))
     const search = await screen.findByPlaceholderText("Search fonts…")
     await screen.findByRole("option", { name: "Arial" })
 
@@ -325,7 +332,7 @@ describe("SettingsModal", () => {
     expect(screen.queryByRole("option", { name: "Arial" })).toBeNull()
     fireEvent.click(screen.getByRole("option", { name: "Menlo" }))
 
-    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ fontFamily: "'Menlo'" }))
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ chineseFontFamily: "'Menlo'" }))
     expect(screen.queryByPlaceholderText("Search fonts…")).toBeNull()
   })
 
@@ -340,13 +347,13 @@ describe("SettingsModal", () => {
         listSystemFonts={vi.fn(async () => ["Arial", "Menlo"])}
       />,
     )
-    openTab("Editor")
-    fireEvent.click(screen.getByLabelText("Font Family"))
+    openTab("Typography")
+    fireEvent.click(screen.getByLabelText("Chinese Font"))
     await screen.findByRole("option", { name: "Arial" })
     fireEvent.click(screen.getByRole("option", { name: "Serif" }))
 
     expect(onSave).toHaveBeenCalledWith(
-      expect.objectContaining({ fontFamily: FONT_FAMILY_PRESETS[2].value }),
+      expect.objectContaining({ chineseFontFamily: FONT_FAMILY_PRESETS[2].value }),
     )
   })
 
@@ -361,13 +368,13 @@ describe("SettingsModal", () => {
         listSystemFonts={vi.fn(async () => null)}
       />,
     )
-    openTab("Editor")
-    fireEvent.click(screen.getByLabelText("Font Family"))
+    openTab("Typography")
+    fireEvent.click(screen.getByLabelText("Chinese Font"))
     expect(await screen.findByText("Failed to load system fonts")).toBeTruthy()
     fireEvent.click(screen.getByRole("option", { name: "Monospace" }))
 
     expect(onSave).toHaveBeenCalledWith(
-      expect.objectContaining({ fontFamily: FONT_FAMILY_PRESETS[1].value }),
+      expect.objectContaining({ chineseFontFamily: FONT_FAMILY_PRESETS[1].value }),
     )
   })
 
@@ -380,8 +387,8 @@ describe("SettingsModal", () => {
         onClose={vi.fn()}
       />,
     )
-    openTab("Editor")
-    fireEvent.click(screen.getByLabelText("Font Family"))
+    openTab("Typography")
+    fireEvent.click(screen.getByLabelText("Chinese Font"))
     expect(screen.getByRole("option", { name: "Serif" })).toBeTruthy()
     expect(screen.queryByText("Failed to load system fonts")).toBeNull()
     expect(screen.queryByText("System fonts")).toBeNull()
@@ -399,8 +406,8 @@ describe("SettingsModal", () => {
         listSystemFonts={vi.fn(async () => ["Arial", "Menlo"])}
       />,
     )
-    openTab("Editor")
-    fireEvent.click(screen.getByLabelText("Font Family"))
+    openTab("Typography")
+    fireEvent.click(screen.getByLabelText("Chinese Font"))
     const search = await screen.findByPlaceholderText("Search fonts…")
     fireEvent.keyDown(search, { key: "Escape" })
 
@@ -421,6 +428,7 @@ describe("export settings", () => {
       />,
     )
     openTab("Export")
+    fireEvent.click(screen.getByRole("tab", { name: "Image" }))
     expect(screen.getByLabelText("Export Width")).toHaveProperty("value", "1200")
     expect(screen.getByRole("radio", { name: "3x" }).getAttribute("aria-checked")).toBe("true")
     expect(screen.getByText("Resulting image width: 3600 px")).toBeTruthy()
@@ -445,6 +453,7 @@ describe("export settings", () => {
     render(<ExportHarness />)
     openTab("Export")
 
+    fireEvent.click(screen.getByRole("tab", { name: "Image" }))
     const widthSelect = screen.getByLabelText("Export Width")
     expect(widthSelect).toHaveProperty("value", "800")
     expect(screen.getByRole("radio", { name: "2x" }).getAttribute("aria-checked")).toBe("true")
@@ -459,7 +468,7 @@ describe("export settings", () => {
     )
   })
 
-  it("groups PNG vs PDF settings and saves paper, orientation, heading break, and header/footer", () => {
+  it("opens shared page settings first and saves paper, orientation, heading break, and header/footer", () => {
     const onSave = vi.fn()
     render(
       <SettingsModal
@@ -470,8 +479,10 @@ describe("export settings", () => {
       />,
     )
     openTab("Export")
-    expect(screen.getByRole("heading", { name: "Image (PNG)" })).toBeTruthy()
-    expect(screen.getByRole("heading", { name: "PDF & Print" })).toBeTruthy()
+    const tabs = screen.getByRole("tablist", { name: "Export formats" })
+    expect(Array.from(tabs.querySelectorAll("button"), b => b.textContent))
+      .toEqual(["General", "Image", "PDF", "HTML", "Word"])
+    expect(screen.queryByLabelText("Export Width")).toBeNull()
 
     fireEvent.change(screen.getByLabelText("Paper"), { target: { value: "letter" } })
     expect(onSave).toHaveBeenLastCalledWith(expect.objectContaining({ exportPaper: "letter" }))
@@ -639,7 +650,7 @@ describe("logging status follows the pending change", () => {
   it("says logging starts after a restart when it was just enabled", () => {
     renderStatus(true, off)
     expect(screen.getByText("Logging starts after a restart")).toBeTruthy()
-    expect(screen.getByText("This session is not being logged yet. Restart oh-my-md to start.")).toBeTruthy()
+    expect(screen.getByText("This session is not being logged yet. Restart PaperMd to start.")).toBeTruthy()
     expect(screen.queryByText(/Turn on "Save diagnostic logs"/)).toBeNull()
   })
 
@@ -652,7 +663,7 @@ describe("logging status follows the pending change", () => {
   it("says logging stops after a restart when it was just disabled", () => {
     renderStatus(false, running)
     expect(screen.getByText("Logging stops after a restart")).toBeTruthy()
-    expect(screen.getByText("This session is still writing logs. Restart oh-my-md to stop.")).toBeTruthy()
+    expect(screen.getByText("This session is still writing logs. Restart PaperMd to stop.")).toBeTruthy()
   })
 
   it("stays quiet when the switch and the engine agree that logging runs", () => {

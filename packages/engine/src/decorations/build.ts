@@ -33,6 +33,8 @@ import { measureBlockWidget } from "./widgetMeasure"
 import { isTableSourceRevealed, revealTableSource } from "../tables/sourceReveal"
 import { editorReferenceContext } from "../semantic/references"
 import { collectOrderedListLabels } from "../lists/ordered"
+import { collectCompactGaps } from "../compact/decorations"
+import { inputParagraphSpacing, paragraphSpacing } from "./elementSpacing"
 
 export { type DecoSpec } from "./types"
 export { mergeRanges } from "./ranges"
@@ -50,6 +52,8 @@ export const LIVE_BUILD_CHUNK_CHARS = 262_144
 
 export function collectDecorationSpecs(state: EditorState, from: number, to: number): DecoSpec[] {
   const out: DecoSpec[] = []
+  collectCompactGaps(state, from, to, out)
+  inputParagraphSpacing(state, out, from, to)
   const orderedLabels = new Map<number, ReadonlyMap<number, string>>()
   const labelFor = (mark: SyntaxNode): string | null => {
     const list = mark.parent?.parent
@@ -64,6 +68,7 @@ export function collectDecorationSpecs(state: EditorState, from: number, to: num
   syntaxTree(state).iterate({
     from, to,
     enter(node) {
+      if (node.name === "Paragraph") paragraphSpacing(node.node, state, out, from, to)
       inlineRules(node, state, out)
       // blockRules 返回 true = 产出了覆盖整个节点的块 widget → 跳过子树，
       // 否则子树内的行内装饰会与块 replace 范围重叠，Decoration.set 直接抛错

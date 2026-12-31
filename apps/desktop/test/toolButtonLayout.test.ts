@@ -12,11 +12,10 @@ function declarationBlocks(selector: string): string[] {
 }
 
 describe("icon tool button sizing", () => {
-  // 侧栏开关 / outline 开关 / 面板收起-关闭按钮共用一个尺寸 token ——
-  // 视觉上 panel chrome 的工具按钮必须一样大（用户报告过 22 vs 26 的不一致）。
+  // Panel controls and every editor-rail action share one size token.
   const TOOL_BUTTONS = [
     ".topbar-sidebar-toggle",
-    ".outline-toggle-btn",
+    ".editor-side-button",
     ".sidebar-collapse-btn",
   ]
 

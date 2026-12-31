@@ -1,3 +1,4 @@
+// Modified for PaperMd from oh-my-md (Apache-2.0). See NOTICE.
 use super::{LOG_TAIL_READ_BYTES, SESSION_END_MARKER, SESSION_EXIT_MARKER, SESSION_START_MARKER};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -309,7 +310,7 @@ pub fn scan_previous_fallback_session(
     current_stem: &str,
     generation: u64,
 ) -> PreviousSession {
-    let prefix = "oh-my-md-";
+    let prefix = "PaperMd-";
     let previous = std::fs::read_dir(dir)
         .ok()
         .into_iter()
@@ -338,8 +339,8 @@ pub fn scan_previous_fallback_session(
 ///
 /// `None` when there is no directory to scan. That case is not hypothetical:
 /// in the `Disabled` logging state `LogState.dir` is empty *because* nothing was
-/// written anywhere, and `Path::new("").join("oh-my-md.log")` is a *relative*
-/// path — the scan would read `./oh-my-md.log` from the process's working
+/// written anywhere, and `Path::new("").join("PaperMd.log")` is a *relative*
+/// path — the scan would read `./PaperMd.log` from the process's working
 /// directory and report a determination sourced from a file this run never
 /// wrote. Never accuse on evidence we did not produce.
 pub(super) fn session_scan_files(dir: &Path, stem: &str) -> Option<Vec<PathBuf>> {

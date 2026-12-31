@@ -23,16 +23,16 @@ phases.
 
 ## Supported Versions
 
-Security fixes are shipped on the latest `0.1.x` release line. Older releases do not receive backports.
+For PaperMd, report the exact commit and OS version. The upstream release policy applies to oh-my-md only.
 
 ## Reporting a Vulnerability
 
 Please **do not** open a public GitHub issue for security vulnerabilities.
 
-Instead, report security issues privately using [GitHub Security Advisories](https://github.com/Zuixi/oh-my-md/security/advisories/new) on this repository. Include:
+Contact the PaperMd maintainer privately. Use the [repository security page](https://github.com/Tinkerzyx/papermd/security) if private reporting is available. Include the following information.
 
 - A clear description of the vulnerability and its impact
 - Reproduction steps or a minimal proof of concept
-- Your OS and oh-my-md version
+- Your OS and PaperMd version
 
 We will acknowledge receipt and coordinate a fix before public disclosure.

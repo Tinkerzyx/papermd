@@ -1,4 +1,228 @@
-# oh-my-md 手动 QA 清单
+# PaperMd manual QA checklist
+
+## Local installation and attribution
+
+- [ ] Verify the installed PaperMd bundle has identifier `local.papermd.desktop`,
+  a valid local signature, the new icon in Finder, the Dock and About, and four files under
+  `Contents/Resources/licenses`. Confirm the upstream app still exists.
+- [ ] Start both applications independently. PaperMd should inherit only the
+  initial preferences. Check that changes to typography, zoom, recent documents
+  and restored windows remain isolated after relaunch.
+- [ ] Open Preferences and select About with the mouse and keyboard. Verify
+  the version, build date, independent maintenance credit, original copyright
+  and upstream link in both languages. Check every disclosure while offline at
+  a narrow window size. The license text should scroll without moving the footer.
+- [ ] Check the application menu opens the same information. Check that no
+  upstream update action appears in Preferences, the palette or the menu.
+
+## Interface zoom
+
+- [ ] In a long Live and Source document, scroll into a wrapped paragraph with
+  the cursor elsewhere. Use Cmd/Ctrl plus (also equals), minus and zero. Repeat
+  quickly and check that the same text remains near the top, the caret and
+  selection stay unchanged, and a manual scroll takes precedence. Repeat with
+  the viewport inside a table, an equation and a tall figure.
+- [ ] Check View, the command palette, the status bar and Preferences > General.
+  At 75% and 200%, further steps stop. Reset remains reachable at narrow widths.
+  With a dialog open, zoom still works and close-tab stays blocked. Plain +/-
+  in the media viewer still zoom the image. A second editor window and a full
+  restart should show the most recently applied percentage.
+- [ ] Compare exports at 100% and 150%. Check DOCX run sizes, paragraph/grid
+  settings, PDF paper geometry, PNG dimensions, and paged/continuous HTML.
+  Zooming alone must leave document dirty state and typography unchanged.
+
+## Typography settings organization
+
+- [ ] Preferences > Typography uses the Lucide TextInitial navigation icon and shows
+  General, Body, H1-H6, Tables, Images and
+  Formulas in that order. General contains the global document grid switch and
+  pitch; Body/H1-H6 retain their paragraph snap switches.
+- [ ] Saved single-family names appear immediately in every typography font picker,
+  before opening it or enumerating system fonts. Loading/failure does not replace
+  the saved label or mutate the selection. Presets keep their localized labels.
+  Selected font names are centered in the closed controls. The search field has
+  rounded top corners matching the popover; search and keyboard selection work.
+- [ ] Formulas contains independent before/after spacing and no body font fields.
+  All spacing pairs use Before/After (Chinese: 段前/段后). All point inputs
+  (font sizes, grid pitch, fixed/minimum line spacing and element spacing) share 3.5-character content widths and center their numbers. Values like 15.6 remain
+  fully visible; longer decimal values remain editable and persist in full.
+  Narrow windows scroll the segmented row without overflowing the modal. Keyboard Home/End and arrow keys
+  keep the active segment visible. Existing values persist across tab switches.
+
+## Preferences typography navigation
+
+### Independent document line grid
+
+- [ ] In Preferences > Typography, enable the independent document line grid and
+  set 15.6 pt. Body and all six heading tabs have independent snap switches;
+  reopen settings to verify persistence. Old preferences start with grid off.
+- [ ] Compare FangSong 12 pt body at 1.5 spacing and 14/15 pt single headings.
+  Grid geometry is separate from natural metrics; toggling or changing pitch
+  updates wrapped lines without source edits. Fixed spacing stays literal pt.
+  Caption, table, formula, image and code geometry remains unchanged.
+- [ ] Word exposes a native line grid (312 twips), correct per-paragraph snap
+  flags and original automatic/minimum/exact rules. Header/footer, table cells,
+  captions and display math opt out. Editable math, SEQ/REF fields, three-line
+  tables and image embeddings remain intact. Compare the same document
+  at 15.6 pt with and without paragraph grid alignment in native Word.
+
+Validation: all 2,097 engine, 1,640 desktop and 442 Rust tests passed,
+including strict types, quality gates and native binary linking (two existing
+opt-in Rust tests ignored). Six Chromium checks and six WebKit checks passed;
+the grid check uses numeric CSS tolerances for WebKit float serialization.
+OOXML verification covered embedded images, display formulas, three-line
+tables, a native 312-twip grid and explicit paragraph snap settings. Native Word opened the exported sample and showed the H1
+single-spacing and enabled paragraph grid switch. Its document-grid dialog
+showed 16.3 pt despite the stored 312-twip pitch. Follow-up native measurements
+resolved this display discrepancy: body 1.5 spacing averages 23.3891 pt and
+consecutive single-spaced 14 pt headings advance 31.2 pt. Accepting the unchanged
+dialog preserves both the saved 312-twip pitch and rendering. A controlled
+Normal-style change (body fixed at 12 pt) changes the dialog maximum from 46
+to 52 and restores its 15.6 pt display. See the Word grid dialog investigation
+spec for scope and remaining first-line/mixed-font limitations. No natural-font
+coefficient changed.
+Additional Chromium/WebKit caret checks passed on wrapped grid-aligned body
+lines. The release app was installed, registered and launched after normal quit;
+its grid and Body/H1 controls were inspected. Existing preferences and source
+bytes were preserved, and the installed executable matches the validated build.
+
+### Numeric ranges and Word three-line tables
+
+- [ ] Render and export prose containing `42.5~61.8%` and `52~65%` in the same
+  sentence. Both ranges remain literal and intervening text retains normal
+  size/baseline. Explicit `H~2~O`, `12~3~`, superscripts and strike still work.
+- [ ] Export tables with normal rows and header-only tables. Word shows black
+  1 pt top/bottom rules, 0.5 pt below the first row when body rows exist, no
+  other borders and no fill. Preview grids remain unchanged. Verify editable
+  formulas, repeated headers, captions and native references remain present.
+
+Validation: all 2,096 engine, 1,637 desktop and 442 Rust tests passed (two
+existing opt-in Rust tests remain ignored), including strict type checking,
+quality gates and native linking. Six Chromium and four WebKit checks passed.
+The export retained local images and display formulas. OOXML inspection
+confirmed that numeric ranges have no vertical-align formatting and that
+all tables have the required borders with no shading. Preview
+screenshots retain the existing table grid and header background. The release
+app replaced and registered the Applications copy after a normal quit, then
+launched and restored the document. Installed executable identity, unchanged
+preferences and unchanged source bytes were verified.
+
+### Standalone figures without blank separators
+
+- [ ] Put prose immediately before and after a standalone labelled image line,
+  with consecutive image lines too. Each image receives its own caption,
+  chapter-based number, directory entry and resolved reference in Live preview.
+- [ ] Inline images, multiple images sharing a line, fenced/inline code,
+  multiline code/emphasis, math, tables, quotes and lists retain their ownership.
+- [ ] Type a prefix before a figure to make it inline; undo and verify its
+  numbering and caption return. Reveal label source, edit and switch Source/Live;
+  Markdown remains byte-for-byte unchanged by projection and export.
+- [ ] Word exports the pictures, editable captions, native SEQ and REF fields.
+  HTML exports resolve the same figures. Unresolved/duplicate references still
+  fail explicitly. Export a sample with an image immediately after
+  its referring prose and confirm the target is available.
+
+Validation: the missing figure target failed before the parser change and passed
+afterwards. Full verification passed (2,093 engine, 1,637 desktop and 442 Rust
+tests; two existing opt-in Rust tests remain ignored). Eight Chromium and five
+WebKit checks passed for image source/reveal, incremental recognition, references,
+captions and Word export. A temporary DOCX export retained local images,
+display formulas and the previously unresolved reference. The previous app
+quit normally through its UI. The release bundle replaced and registered
+the Applications copy, and the new copy launched. Its directory listed all
+figures in order. Installed executable identity, unchanged preferences
+and unchanged source bytes were verified.
+
+### Independent table contents and captions
+
+- [ ] Tables contains complete Table contents and Table captions groups; Images
+  contains complete Figure captions controls alongside outside image gaps.
+- [ ] Each group independently saves bilingual fonts, pt size, alignment, six
+  line rules/value, first-line character indent and before/after paragraph gaps.
+  Reopen Preferences and verify values; changing one group leaves others intact.
+- [ ] Unconfigured content preserves the current table font scale and literal
+  line pitch, centered captions and authored column alignment. Explicit table
+  alignment overrides columns; Follow column definitions restores them without
+  changing Markdown. Minimum rules allow tall math; fixed rules stay literal pt.
+- [ ] Click a body cell, cross a different header, and hover the alignment and
+  delete buttons. Verify the preview covers the edited column or row and tracks
+  Tab while hovering. Deletion highlights its scope in red. Escape restores hover.
+- [ ] With global table alignment set, both rendered and source toolbars disable
+  all three alignment buttons. Structural actions remain available. Check two
+  tables with opposing alignments in HTML, PDF, PNG and DOCX. Follow column
+  definitions restores both tables, including centered unmarked headers.
+- [ ] Table paragraph gaps add inside cell borders beyond existing cell margins;
+  outside table gaps remain independent. Edited cells, empty cells, wrapped text,
+  inline formulas and merged HTML tables use the same typography. Cell clicks,
+  arrow navigation, typing, undo and Source mode remain functional.
+- [ ] Caption fonts, alignment and indent apply to the whole label including
+  generated numbers. Wrapped captions and inline math stay readable; figure
+  captions do not reintroduce a trailing empty row. Adjacent outside gaps add once.
+- [ ] Restore all spacing defaults includes table-content paragraph gaps while
+  preserving all font, alignment, indent and line-rule preferences. Repeated
+  forms have unique labels and ids and pass the accessibility audit.
+- [ ] Word TableText/TableCaption/FigureCaption styles carry independent native
+  fonts, sizes, alignment, line rules, character indents and gaps. Column
+  precedence, repeated headers, editable OMML and SEQ/REF fields remain correct.
+
+Validation: `pnpm verify` passed with 2,086 engine tests, 1,637 desktop tests and
+442 Rust tests (two existing opt-in cases remain ignored). All 23 Chromium and
+seven WebKit checks passed, including editing, undo, natural presets for all
+three groups, column precedence, paragraph gaps, source preservation and Word
+export. Native OOXML checks cover independent styles, OMML, repeated headers,
+caption numbering and REF fields. The font picker accessibility audit exposed
+its missing visible-value name; the corrected trigger passes the audit.
+The app was quit normally through the native UI, replaced and registered in
+Applications, then launched. The executable matches the release build and
+persisted preferences are unchanged. The installed Chinese interface shows the
+two complete table groups and figure-caption group, retains the prior outside
+gaps, and was left on Typography > Tables for evaluation. The document reopened.
+
+- [ ] Preferences has a separate Typography category. Editor contains only Writing assistance.
+- [ ] Typography has one segmented row: Body, H1–H6, Tables, Images. Body retains bilingual fonts, size, alignment, line-spacing rules/value, indentation, paragraph gaps and standalone-formula gaps.
+- [ ] Each H1–H6 tab exposes its own Chinese/Western fonts, point size, alignment, line rule/value, first-line indent and paragraph gaps. Tables includes table and table-caption gaps; Images includes image and figure-caption gaps. Existing saved values remain intact.
+- [ ] Arrow Left/Right and Home/End move focus within the element tabs without switching the outer category. All nine tabs fit the normal dialog; narrower windows allow horizontal scrolling.
+- [ ] Editing values updates preview and Word export as before. Switching element/category tabs preserves values and reuses the system-font list. Restore all spacing defaults resets gaps across all tabs without changing fonts or paragraph rules.
+- [ ] English and Chinese labels remain readable. The new tablist and active panel pass the accessibility audit, and normal app replacement preserves settings and documents.
+
+Validation: `pnpm verify` passed (2,083 engine, 1,626 desktop and 442 Rust tests;
+two existing Rust tests remain opt-in). Chromium passed 20 typography, spacing,
+paragraph, table and Word export checks. WebKit passed all three new preferences
+checks, including Chinese labels, narrow-window access and an accessibility audit.
+The release app was built, the previous copy quit normally, and the bundle was
+replaced in Applications and registered. The installed copy launched successfully;
+its executable matches the release build and persisted preferences are unchanged.
+
+### Independent heading typography
+
+- [ ] Before editing heading settings, all six legacy font sizes, boldness,
+  H6 color, literal line pitches and existing gaps remain unchanged. The
+  effective legacy line pitch appears as Exactly in the controls.
+- [ ] Change one heading level's fonts, size, alignment, line rule/value, indent
+  and gaps; the other levels and body paragraphs retain their own settings.
+  Close/reopen Preferences and restart the installed app to check persistence.
+- [ ] Single, 1.5 and Double use that heading's bilingual natural-font metrics;
+  At least respects tall inline math and Exactly retains a literal point pitch.
+  Native metric failure exposes the hint and stale requests cannot overwrite a
+  new font choice or another level's metrics.
+- [ ] Wrap a long bilingual heading over several rows, select across rows and
+  move the caret vertically. The overlay stays aligned and Markdown is never
+  rewritten. Source mode retains its original unstyled Markdown presentation.
+- [ ] Word Heading1–6 retain native outline levels and chapter counters while
+  carrying the configured fonts, point sizes, alignment, line rules and
+  character indents. Heading gaps still add to adjacent element gaps, and
+  equation/figure/table SEQ and REF fields remain native and independent.
+
+Validation: full verification passed with 2,084 engine tests, 1,630 desktop tests
+and 442 Rust tests (two existing opt-in cases remain ignored). Eighteen Chromium
+and five WebKit checks passed, including bilingual font use, wrapped headings
+with nonzero gaps, source preservation and Word export. The selection regression
+failed before paragraph padding was excluded from row counting and passed after.
+The release app replaced the normally terminated Applications copy, was
+registered and launched, and its executable matches the release build. Persisted
+preferences are unchanged. The installed Chinese H1 panel visibly exposes all
+controls with the existing 21.6 pt size and 38.88 pt literal pitch; its page was
+left open for evaluation, and the document reopened successfully.
 
 M1 交付物：一个能 Cmd+O 打开 .md → Live Preview 编辑 → Cmd+S 保存、Cmd+E 切换 live/source 模式的桌面 App。以下项自动化成本高、人眼判断快，发布前逐项过一遍。
 
@@ -288,7 +512,37 @@ M1 交付物：一个能 Cmd+O 打开 .md → Live Preview 编辑 → Cmd+S 保�
 
 ### 高清导出与页面设置（2026-11，macOS / Windows / Linux）
 
-- [ ] Settings → Export 明确分为「图片（PNG）」与「PDF 与打印」两组：宽度（640/800/1200/1920 CSS px）与清晰度（1x/2x/3x）下方紧邻显示最终像素宽度；PDF 组提供纸张（A4/Letter）、方向、四边距（mm 输入框支持删空/小数编辑，失焦时回退或钳位到 0–50 mm）、标题自动分页（关闭/H1/H1 与 H2）及页眉页码开关；macOS、Windows、Linux 三平台均使用同一 PDF 页面契约分页导出。
+- [ ] Preferences > Export opens General. The horizontal tabs are General,
+  Image, PDF, HTML and Word. Arrow keys, Home and End move inside this row.
+  PDF and Word have no format-specific controls.
+- [ ] General shares A4/Letter, orientation, four margins (0–50 mm in 0.1 mm
+  increments), H1 or H1/H2 breaks and optional title/page numbers between PDF,
+  Word and paged HTML. Verify landscape in Word's page setup, one break before
+  later matching headings and an editable footer PAGE field. Margin drafts may
+  be cleared while typing and clamp or restore on blur.
+- [ ] With an existing note open, click the tab strip plus button. Type into
+  the new blank editor, export the draft, and return to the original tab.
+  Only the draft content should be exported. Check the original note is intact.
+- [ ] Compare Live, PDF, both HTML layouts and PNG with mixed FangSong and
+  Times New Roman text. Use 12 pt, 1.5 lines, two-character indentation and a
+  16 pt grid. Verify 24 pt lines, independent H1-H6 settings and grid opt-outs,
+  additive spacing, and no repeated indent or outer spacing across HTML sheets.
+  Test manual breaks, a formula-only line, display math, authored column
+  alignment, table cell spacing, captions and an image without a caption.
+  Repeat with browser font fallback and cancel during font lookup.
+- [ ] On macOS run the native `export-smoke --pdf-only` fixture with
+  `OMD_EXPORT_SMOKE_OUT` set to a fresh PDF path. Verify that the first
+  three lines have 12 pt type (within 0.1 pt) and 23.4 pt average baseline
+  distance (within 0.4 pt). Repeat in the installed app with FangSong 12 pt,
+  1.5 lines and a 15.6 pt grid. Check orientation, margins and wrapping.
+- [ ] Image shows the resulting pixel width for each width and density. Changing
+  these does not affect PDF layout. Paper settings do not affect the PNG.
+- [ ] HTML defaults to Continuous. Switch to Paged and reopen Preferences.
+  Check the saved choice and open the exported file offline. Check paper size,
+  header and footer, long CJK paragraphs, images, references and continued
+  tables. Print the three-sheet sample and check page numbers 1–3 with no extra
+  sheets. Repeat in Continuous and check the flowing article without paper CSS.
+  Both modes must exclude scripts.
 - [ ] macOS：`800×2` 导出 PNG 为 1600 px 宽；`1920×2` 为 3840 px（4K）；`800×3` 为 2400 px。三种倍率下文字、公式、Mermaid、Shiki 代码边缘清晰，无 1x 放大后的糊边。
 - [ ] 1 CSS px 黑色竖线在 2x 导出中占恰好 2 个设备像素、3x 中占 3 个设备像素（macOS 已验证：2x→2 px，3x→3 px，4K 宽度→3840 px）。
 - [ ] 含本地图片的文档导出 PNG/PDF 后图片存在且清晰；导出的 HTML 在浏览器离线打开时图片仍显示（本地图已内嵌为 data URL），且 `<title>` 显示文档标题而非固定的 `oh-my-md`。
@@ -296,7 +550,7 @@ M1 交付物：一个能 Cmd+O 打开 .md → Live Preview 编辑 → Cmd+S 保�
 - [ ] 暗色主题导出 HTML/PNG 仍为暗色，自定义 CSS 的 `html[data-theme="dark"]` 规则生效；导出 PDF 强制使用浅色主题以保证打印可读性。
 - [ ] 超长文档在单张图片高度上限处出现 "height-clamped" 警告并说明降低宽度/清晰度或导出 PDF；不静默截断。
 - [ ] Windows（WebView2）与 Linux（WebKitGTK）文件菜单均可导出 PNG。Windows/Linux 导出的 PNG 宽度与设置一致，内容完整。
-- [ ] 同一文档在三个平台导出：HTML 内容一致；PNG 宽度/结构一致（字体由系统渲染，允许字形差异）；macOS、Windows 和 Linux 的文件菜单与命令面板均提供 HTML、PDF、PNG 三种导出。
+- [ ] Exporting the same document on all three platforms preserves HTML content and PNG width/structure (allow system font differences). macOS, Windows and Linux menus and command palettes all provide HTML, PDF, PNG and Word (.docx).
 - [ ] Windows PDF：从文件菜单导出含 KaTeX 公式、表格、`<div style="page-break-after: always;"></div>` 分页标记及跨页正文的 Markdown，确认 A4 默认页边距（无额外 24 px `body` 内边距）、横向/Letter 纸张、标题自动分页及页眉页码开关（打开时不印本地路径）生效；取消渲染时目标文件未变更，再次导出成功。
 - [ ] 点击导出后立即出现带“取消”按钮的进度提示；点击取消后界面立即提示已取消、无错误 toast，离屏窗口关闭，后续导出仍可用。
 - [ ] 在准备阶段取消：不再打开保存对话框；在原生渲染阶段取消：不写入不完整文件，取消按钮在 8 秒内生效。
@@ -630,3 +884,295 @@ Open `packages/engine/test/fixtures/mermaid/qa.md` in both Light and Dark themes
 - [ ] **Tab `scrollTop` & live `tabSize` hot-swap:** Scroll mid-way down Tab A, switch to Tab B, switch back to Tab A (including after background eviction of 9+ tabs or a >2M-char Source-mode tab) — exact `scrollTop` and Source/Live mode restore with zero flash; toggling Settings ▸ Tab Size (`2` ↔ `4`) updates open tabs immediately without reload.
 - [ ] **Session-bounded math popup undo:** Type prose before a `$$…$$` block, open the math popup, make multiple edits, press `Cmd/Ctrl+Z` inside the popup (undoes popup edits step-by-step without touching outer prose; undoing back to baseline leaves outer history clean), close the popup, and press `Cmd/Ctrl+Z` in the outer editor — one outer undo reverts the entire math popup session cleanly without double-inverting.
 - [ ] **Table cell direct-edit polish:** Paste multi-line text containing `|` inside an active table cell (newlines become `<br>` and pipes escape as `\|`); insert a local relative image inside an editable cell (renders resolved image instead of broken relative URL); press `ArrowLeft`/`ArrowRight` through `**bold**` (zero dead keypresses over hidden `**`); press `Escape` (outer caret stays anchored at the table without scrolling back to the top); press `ArrowUp` from below a tall table (bottom row scrolls into view).
+
+## Paper mathematics
+
+- [ ] In a GFM table, `$S_1^s$` displays as mathematics; entering its source and leaving the formula restores rendering without changing bytes.
+- [ ] Display equations receive continuous numbers even when earlier/later formulas are outside the viewport. Insert/delete an equation and confirm subsequent references update after the typing pause.
+- [ ] `\tag{5.3}\label{eq:sample}` renders; `\eqref{eq:sample}` displays `(5.3)` and navigates to the target.
+- [ ] Duplicate labels and missing references have visible warnings with explanatory titles; labels in code blocks are ignored.
+- [ ] Editing during CJK composition does not steal focus or publish stale numbering. Undo/redo preserves raw TeX.
+- [ ] HTML/PDF/PNG exports preserve mathematical display and references without fetching external fonts. Word export remains deferred.
+
+- [ ] In Chinese prose and GFM cells, `[-@eq:sample]` resolves to the tag of `\label{eq:sample}` as `(5.5)`; changing that tag refreshes every occurrence, and clicking the reference navigates to the formula. Code and escaped citation text stay literal.
+
+- [ ] Formula references retain the link color and click navigation without underlines, including hover.
+
+## Body typography
+
+- [ ] Editor settings show Body Typography, separate Chinese/Western font pickers, and None/2/4 character first-line indentation.
+- [ ] Chinese glyphs and Latin glyphs actually use their respective selected fonts, including when the Chinese font also provides Latin glyphs.
+- [ ] Every manually separated normal body line receives first-line indentation; automatic visual wrapping does not repeat it. Headings, code, tables and standalone formulas keep their layout.
+- [ ] Switching indentation/fonts does not insert spaces or change saved Markdown. Source mode keeps its source-editing layout.
+- [ ] Legacy settings keep their font selection and default to no paragraph indentation. Font choices remain available after restarting the app.
+
+## Table captions, numbering and directory
+
+- Write a standalone `Table: **Rates** $x$ {#tbl:rates}` paragraph before a pipe table, separated by a blank line. Move the caret away: expect a centered, unindented `Table 1. Rates` caption with formatted text and math. Enter the caption to edit the unchanged source attributes.
+- Place `: Results {#tbl-results}` after a second table. Check `[-@tbl:rates]`, `[@tbl:rates]`, and `@tbl-results` resolve to `1`, `Table 1`, and `Table 2`; links retain color without underlining and navigate to the correct source.
+- Insert, remove, move, undo and redo a preceding table. After the input pause, verify captions, references and directory numbers agree. Repeated edits and IME composition must remain responsive; pending references must not jump using stale offsets.
+- Open the outline sidebar. Its table directory includes unlabeled tables, exposes explicit labels in tooltips and navigates on click. Switch tabs and confirm the directory follows the active document.
+- Duplicate a label or reference a missing label: show a warning and unresolved reference, never an ambiguous jump. Captions in fenced code and unrelated `Table:` paragraphs remain ordinary source.
+- Export HTML and verify caption emphasis/math, unique anchors and reference links. Check both caption positions; source Markdown must retain its original text.
+
+
+### Chapter table numbering and caption metadata
+
+- Open a document with `chapters: true`, `chaptersDepth: 1`, `tableTitle: 表`, `tblPrefix: 表`, and `tableTemplate: '$$tableTitle$$$$i$$ $$t$$'` in YAML front matter. Under `# 5 Chapter {number=5}`, expect `表5.1 Title` and `表5.2 Title`; `## 5.1 Introduction` must not restart the table count.
+- Start `# 6 Chapter {number=6}` and verify the first table is `表6.1`. Change a chapter attribute, insert/delete a preceding table and verify captions, table-directory numbers, regular references and suppressed references update together after input pauses.
+- Verify `==Title==` in a table caption has the same yellow background as ordinary body highlights. Remove the markers in the document and verify the caption becomes plain text. Caption default weight must be normal. Source text must remain unchanged; exported captions must retain the same numbering, prefix and source-defined highlighting.
+- Disable `chapters` and verify continuous numbering returns. Test `chaptersDepth: 2`, unnamed chapters, `.unnumbered` headings and missing/invalid metadata; report configuration diagnostics without losing the document or table directory.
+
+
+## Editor side tools and table fonts
+
+- Write `# 5 Chapter {#sec:chapter-five number=5}`. Live Preview, the full outline and hover outline show only `5 Chapter`, even while the heading is active. Source mode shows the original suffix. With chapter numbering enabled, table and figure counters still start at 5.1. Export HTML and Word and verify no metadata appears as heading text. Ordinary prose braces and inline code remain visible.
+- Open the full outline for a document with H1 through H6 headings. Scroll to the figure directory and verify the title and H1–H4 controls stay pinned. Select H2 and verify only H1 and H2 receive a light neutral gray background and appear in the heading list. The title bars retain their compact height, with 28px in the full panel and 26px in the hover preview. The compact buttons have thin borders and fit within each bar. Selection and hover preserve text color and weight. H4 restores levels one through four. Verify a hidden heading highlights its nearest visible ancestor and row jumps still work.
+- Collapse the outline at H2 and hover its toggle. Check that the same compact H1–H4 controls remain visible above the scrolling list, with H1 and H2 selected. Switch to H3 without dismissing the preview or moving the caret. Click a heading to navigate and dismiss the preview. Reopen the full outline and verify it still shows H1 through H3 and the document is unchanged.
+- Verify the outline toggle remains at the top of the rail between the outline panel and editor. The rail is exactly 4px wider than its 26px buttons (30px total), with 2px horizontal clearance on each side and an opaque #F7F7F7 background. Its hover preview, open/close behavior and keyboard focus remain available.
+- Below the outline toggle, check the FileCodeCorner and SquareText icon buttons. They select Source and Live Preview respectively. All three controls are plain buttons, without persistent active/selected styling or a segmented-control frame. Repeatedly selecting the same mode must not toggle it; keyboard/menu mode changes and changing active tabs must remain functional.
+- Tab through the individual buttons and activate them with Enter or Space. With no document, both mode actions are disabled. Switching modes must preserve text and selection, including table-cell editing. Retain ordinary hover/focus feedback and the outline button's accessible expanded/collapsed state without a persistent visual selection.
+- Select different Chinese and Western fonts in Body Typography. Verify table headings, ordinary cells and active cell projections use the same glyph fonts as body text. Table code spans and source grids must retain monospace fonts; no body indentation may appear in cells.
+
+## CriticMarkup addition review
+
+- Write `Old {++new **text**++}`. Source mode must show the exact markers; Live Preview must hide them and display the new content in muted dark red. Keep author formatting and source bytes intact. Test multiline additions around headings, block formulas and tables, nested additions and in-cell editing. Code/math literals and unmatched or escaped marks must not become review targets.
+- Verify the rail divider follows the source/live buttons, then Previous Revision, Next Revision and Accept Selected Revisions appear in that order. Use tooltips, Tab and Enter to activate each plain button.
+- Navigate from the start through revisions beyond the visible parser window and back. Previous and Next wrap at document ends and do nothing without revisions.
+- Put two unaccepted revisions in separate cells and a third in the following paragraph. Cycle through all three in both directions, including rapid clicks after editing. Verify the source stays unchanged. Accept only the second cell and verify the first and third markers remain.
+- Accept with a cursor inside a revision, a partial inner selection, a selection crossing multiple revisions and a full-document selection. Only delimiters are removed; normal text, formatting, equations and table structure survive. A cursor or selection outside all revisions must do nothing. For nested additions, an inner cursor accepts the nearest enclosing pair. One undo restores the entire acceptance.
+- Immediately after typing or undoing, request acceptance before the background index finishes. It should run after the fresh index only if document and selection remain unchanged. Changing the text or selection while waiting cancels it. Read-only views must never accept changes.
+- Export HTML with pending revisions: verify marker-free colored content and literal code markers. Accept the revisions and verify normal text color returns.
+
+## Equation reference hover preview
+
+- Hover a resolved equation reference in prose or a table cell. A rounded speech bubble fades in showing the matching MathJax equation and tag, with #f7f7f7 background and black formula. The document must not scroll and selection must remain unchanged.
+- Move the pointer away: the bubble fades out and is removed. Repeatedly move between references while rendering is pending; no stale or orphan bubbles may remain. Missing, duplicate and table references must not show equation previews.
+- Near viewport edges, keep the bubble on screen and place it above the reference if there is insufficient room below. Escape, scrolling, resizing, editing, mode changes and closing a view dismiss it. Clicking a reference retains its existing navigation behavior.
+
+### Equation bubble sizing
+
+- Use #f7f7f7 for the bubble and arrow, with black math at a 14.4px base size. Render the formula and number separately with a fixed 24px gap. Center their combined width with equal 18px left/right padding. Short formulas keep their natural size in a compact bubble near the reference, biased toward the window center.
+- Hover a formula wider than the window. The bubble spans the available window width with 12px outer margins; the entire formula, including its tag, scales uniformly and stays centered. There must be no horizontal or vertical scrolling surface. Resize to a narrow window and hover again; verify that all formula content remains visible. Tall formulas also fit the available vertical space.
+
+
+### Interactive outline hover timing
+
+- With the outline sidebar collapsed, hover its toggle to open the quick outline. Leaving the button starts a 400ms close timer; moving into the popover within that interval cancels it and keeps the popover open for scrolling and clicking.
+- Leave the popover: it remains open for 120ms, then closes. Re-entering either the popover or button before expiry cancels closure. Clicking an outline item jumps and closes immediately. Verify a long outline scrolls and its last item is clickable.
+
+- Outline jump regression: click a distant fourth-level heading in the hover outline and verify the heading is actually inside the editor viewport, not merely present in the DOM or selected. Scroll back manually without moving the caret and click the same outline entry again; it must return to the heading. Both fixed and hover outlines use explicit scroll-into-view effects.
+
+## Figure captions and references
+
+- Figure caption layout regression: a same-line image and `{#fig:label}` must not create an extra visual row beneath its caption. The following element starts after the configured caption spacing. Place a caret at the label or its closing boundary: reveal the image and attached attributes together, without an isolated label below a rendered caption. Moving out restores the preview; Source mode and Undo preserve the original Markdown. Automated coverage: `e2e/figure-caption-layout.spec.ts` and engine `test/figureSource.test.ts`.
+- Write `![**Caption**](image.png){#fig:example}` as its own paragraph. Live Preview shows the image followed by a centered caption and hides the attribute. Enter source mode to edit the exact original syntax. Inline images and images in code must not gain figure captions.
+- With `chapters: true`, chapter `number=5`, `figureTitle: 图`, `figPrefix: 图`, and `figureTemplate: '$$figureTitle$$$$i$$ $$t$$'`, expect 图5.1, 图5.2 independently of table counts. `[@fig:example]` shows 图5.1; `[-@fig:example]` shows 5.1. Test the Quarto `fig-example` spelling too.
+- Insert/remove/reorder figures and undo; caption, directory and forward/offscreen references must update together after indexing. Figure-directory and reference clicks must scroll to the correct image. No source paths, text or handwritten numbers may be silently rewritten.
+- Hover a figure reference in prose or a table. Show the resolved image and caption inside a viewport-bounded light bubble; leaving, editing, mode changes and closing the view dismiss it. Duplicate/missing targets must warn without ambiguous previews or jumps. Unavailable images must show failure text.
+- Export HTML and inspect image, formatted caption, anchors and links. Test data, relative and reference-style images and headings between chapters. Preserve existing image zoom/inspection behavior and review markup inside captions.
+
+Figure caption layout fix validation: `pnpm verify` passed (2,075 engine,
+1,610 desktop and 431 Rust tests; one existing ignored Rust test), together with
+16 related browser regressions and all nine performance gates. Focused browser
+checks also cover typing and Undo inside the label and a Source/Live round trip.
+
+## Same-path local image refresh on document reload
+
+- Open Markdown containing a local image and a figure reference. Overwrite the image on disk without changing its file name, then modify the Markdown externally and choose Reload disk. Verify that the new bitmap and dimensions appear without closing the tab or restarting the app.
+- Check the ordinary image, figure-reference hover preview and media inspection dialog all use the refreshed content. Repeat with a table-cell image and after switching Source/Live modes. Ordinary typing and repeated previews must not generate a different asset URL on each operation.
+- Reload identical Markdown pointing to a replaced image: the image load identity must still change. Remote signed URLs and data/blob URLs must remain intact. Markdown text, relative source paths, disk-save contents and native asset permissions must remain unchanged.
+## Compact Live mode (2026-12-22)
+
+- [ ] The rail's `gap-vertical` switch defaults on, keeps the hover appearance while checked, and remembers an explicit off preference after restart. Newly opened, restored, reloaded and existing tabs share the preference.
+- [ ] Live Preview folds separator rows without changing saved Markdown. Source and an unchecked switch restore the original rows. Headings, formulas, captions and tables retain their own layout spacing.
+- [ ] Pointer presses and all four arrow keys skip folded rows; vertical motion retains the text column. Shift selection, drag selection, Select All and copy retain source separators inside the range.
+- [ ] Enter in top-level prose creates a standard paragraph, leaving one visible input row. Repeated Enter adds no blank paragraph. Shift-Enter, IME composition, code/Mermaid, formulas, YAML, HTML, lists and quote exits retain their own behavior.
+- [ ] Backspace at a prose start and Delete at the preceding prose end merge the paragraphs across all folded separators. One Undo restores the exact original source. An empty input paragraph can be cancelled with Backspace.
+- [ ] Enter out of the last table row creates a real prose paragraph. Typing there does not add table rows or consume following prose. Pasted and externally loaded source keeps every original blank line.
+- [ ] Large-document typing and mode switches remain responsive; scrolling into newly parsed regions does not strand the caret in a folded row or leave stale gap replacements after editing a fence.
+
+Automated local validation: `pnpm verify` passed (2,071 engine, 1,603 desktop,
+431 Rust tests; one existing ignored Rust test), along with the compact and
+related browser suites. The nine performance gates passed; compact windowed
+typing on the approximately 1.3 MB fixture measured p50 1.11 ms / p95 2.26 ms.
+The production build completes with existing advisory size warnings for large
+JavaScript/font chunks; these are not a warning-free build claim.
+
+## Independent element spacing (2026-12-22)
+
+- [ ] Settings > Editor keeps body font/line-height/indent and adds paragraph before/after inputs. The Independent Elements group exposes all six heading levels, standalone formulas, tables, images and both caption types, each with two accessible point inputs.
+- [ ] Existing preferences retain the same default appearance at multiple font sizes. Untouched table spacing follows the font size; explicit point overrides remain fixed. Restore spacing defaults preserves fonts and all unrelated settings.
+- [ ] Adjacent sides add exactly. Table caption after + table before and image after + figure caption before do not retain a second hidden hardcoded gap. Wrapped paragraphs/headings/captions add spacing only once; manual body lines retain the user's paragraph policy.
+- [ ] Empty input paragraphs receive spacing immediately. Arrow movement, caret placement, drag selection, clipboard and undo remain source-backed. Source mode shows normal source rows without preview spacing.
+- [ ] Images without captions and failed images retain their own spacing. Table-cell padding, inline formulas inside prose and hover previews retain their existing layouts.
+- [ ] Distant jumps in a windowed document stay at the target as parsing and spacing settle. Manual scroll, a new selection/document, tab switches and destruction cancel stale settling work. Typing with nonzero paragraph spacing remains responsive.
+- [ ] Saving and reloading retains all 24 overrides. Numeric drafts can be cleared and typed as decimals without corrupting previously saved values; invalid saved fields restore only their own defaults.
+
+Automated local validation: `pnpm verify` passed (25 quality checks, 2,073 engine,
+1,610 desktop and 431 Rust tests; one existing ignored Rust test). The 64 related
+browser tests passed, including accessibility audits and distant navigation with
+manual scroll cancellation. Default geometry matched the pre-change baseline at
+16 px and 18 px. With custom paragraph spacing, browser typing measured p50
+0.70 ms / p95 1.40 ms over 60 input transactions in a 1,200-paragraph document.
+All nine performance gates passed with spacing enabled; compact windowed typing
+on the approximately 1.3 MB fixture measured p50 1.09 ms / p95 1.53 ms including
+deferred microtasks. The production frontend retains the existing advisory chunk
+size warnings; this is not a warning-free build claim.
+
+## Native Word export and point typography (2026-12-24)
+
+- [ ] File > Export > Word (.docx) and the command palette open a native save dialog. Cancellation does not write; failures preserve the previous destination. A completed export is an actual DOCX package, not HTML with a different extension.
+- [ ] Legacy 18 px migrates once to 13.5 pt with equivalent geometry; reopening does not convert it again. Point values persist and appear directly in preview CSS and Word styles; indentation remains in characters and line spacing remains a multiple.
+- [ ] Inline, display, aligned and table-cell formulas are native editable Word equations. Edit a symbol, save and reopen; the expression remains OMML. Unsupported TeX reports its source line and does not silently create a bitmap.
+- [ ] Equations, figures and tables use independent chapter counters. Insert an additional numbered equation in chapter 5 and update fields: later equations and their REF fields advance, figures/tables stay unchanged, and chapter 6 starts at 6.1. Manual source tags do not freeze export numbering; explicit unnumbered formulas remain unnumbered.
+- [ ] Source separator rows produce no empty body paragraphs. Manual body lines become paragraphs. Chinese/western fonts, font sizes, character indents, line height and additive element gaps follow settings. Inspect captions, wide tables, repeated table headers and embedded local images in Word.
+- [ ] Review additions are dark red ordinary text. Literature citations and link labels are ordinary text, with no external hyperlink relationships or bibliography-manager fields. Export and cancellation never edit the Markdown source.
+- [ ] The application remains responsive during packaging. Export uses the captured document/settings snapshot even if typing continues while the picker is open; a second Word export is blocked until completion.
+
+Native validation on Microsoft Word 16.118: a test copy with deliberately stale
+field caches and one inserted equation updated its original equation reference
+to 5.2, its table-cell reference to 5.3, retained figure/table 5.1 and reset the
+next chapter equation to 6.1. Editing a symbol and saving retained six editable
+OMML objects and all SEQ/STYLEREF/REF instructions. Word reported the configured
+13.5 pt equation size. The complete one-page native Word PDF was inspected;
+no clipped text, overlapping blocks or missing Chinese glyphs were observed.
+The packaged LibreOffice renderer was also exercised; its isolated font setup
+cannot reproduce the installed Chinese fonts, so Word's native render is the
+layout reference for this local validation.
+
+Automated validation for this delivery: `pnpm verify` passed (25 quality checks,
+2,082 engine tests, 1,618 desktop tests, 435 Rust tests; one existing ignored Rust
+test), including Rust formatting/Clippy and the application link check. The 15
+spacing/compact/body/Word browser checks and 23 reference/review/accessibility/
+Word integration checks passed. CSP-constrained Word tests cover data images and
+CORS-enabled remote SVG embedding without broadening remote fetch authority.
+All nine isolated performance gates passed; compact typing on the approximately
+1.3 MB fixture measured p50 3.49 ms / p95 4.82 ms including deferred microtasks.
+These are local measurements, not a promise of identical hardware timings.
+The production build retains advisory chunk-size warnings for existing large
+application/MathJax/font chunks. The Word writer is lazy and its worker is about
+438 kB before gzip; it is not part of the synchronous typing path.
+
+Installed-bundle validation: the normal quit/session flow completed, only the
+application bundle was replaced, Launch Services was refreshed, and the installed
+executable matched the validated build. The installed File > Export > Word flow
+wrote a DOCX containing four editable equations, twelve native fields and an
+embedded local SVG converted to PNG. Its styles retained FangSong, Times New
+Roman, 13.5 pt and a two-character indent. The persisted settings contain only
+canonical point keys; all 24 migrated sides and existing font/indent/line-height
+choices were verified. The original paper was reopened after the smoke test.
+
+An actual-paper diagnostic also verified formula conversion and references
+against an in-memory copy. One existing image followed prose without a structural
+blank line, so the shared Markdown figure reader treated it as inline content
+and reported its unresolved figure reference. Inserting that separator in the
+in-memory diagnostic made the 564-block export pass; no source document was
+modified. Keep this boundary explicit: compact mode hides structural separators
+but does not change Markdown ownership or invent unresolved native targets.
+
+## Body paragraph alignment and line spacing
+
+- [ ] Existing line-height preferences open as Multiple with the same multiplier. Multipliers now use the selected fonts' natural line height, so body paragraphs may be taller than the former font-size-based layout. Point paragraph gaps, fonts and character indentation remain unchanged.
+- [ ] Body Typography exposes five alignment choices, six line-spacing rules and a value input only for Multiple (multiplier), At least and Exactly (pt). Empty/decimal drafts remain editable and invalid stored values are bounded.
+- [ ] Wrapped body text and manual body paragraphs use the selected alignment and spacing. Headings, standalone formulas, captions, tables and Source mode retain their independent layout. Exactly may overlap tall contents; At least expands for taller inline content.
+- [ ] Word Body Text carries native paragraph alignment and auto/exact/atLeast line rules, preserving the same configured point value and independent paragraph gaps. Export and settings changes never rewrite Markdown source.
+
+Local paragraph-layout validation passed: `pnpm verify` (25 quality checks,
+2,083 engine tests, 1,621 desktop tests, 435 Rust tests, one existing ignored
+Rust test), 11 relevant browser tests and all nine isolated performance gates.
+Browser checks verified legacy geometry, all alignment and spacing choices,
+fixed 24 pt preview line height, independent element gaps and source preservation.
+DOCX checks verified native body alignment and auto/exact/atLeast rules.
+
+The additional real-browser boundary check verifies that a tall inline fraction
+expands minimum spacing but does not expand an exact 12 pt line box. The formula
+remains visible and the caret remains measurable beside its widget.
+
+Installed validation: after normal quit, the application bundle alone was
+replaced, registered and launched. The installed Editor settings expose alignment,
+line-spacing type and value, retain the existing 12 pt size and Multiple 1.8,
+and preserve all prior point gaps. The settings page was left open for evaluation.
+
+### Natural body line height and multirow selection
+
+- [ ] With FangSong and Times New Roman selected, Single uses the bilingual
+  browser `normal` line box; 1.5, Double and Multiple scale that same baseline.
+  Switching fonts or point size recalculates the baseline after fonts load.
+- [ ] Exactly 18 pt stays 18 pt regardless of the natural baseline. At least
+  uses the larger of the requested point value and the natural line box;
+  tall inline math can still increase a non-exact line.
+- [ ] Select one wrapped row, several wrapped rows, several manual paragraphs
+  and mixed headings/body text. Multirow bands align with actual local rows
+  and do not drift when body spacing differs from the editor's inherited pitch.
+- [ ] Change spacing while a selection exists: its overlay and caret refresh
+  without an additional keystroke. Markdown and native Word multiplier settings
+  stay unchanged; browser natural metrics do not guarantee Word pixel parity.
+
+Local validation: both new browser regressions failed before the fix and passed
+afterwards. All 38 related Chromium checks and four WebKit paragraph checks
+passed. `pnpm verify` passed 25 quality checks, 2,083 engine tests, 1,621 desktop
+tests and 435 Rust tests (one existing ignored test), including the application
+link check. The bundle build retains the pre-existing large-chunk warning also
+present in the previous local delivery; no warning threshold was changed.
+
+Delivery validation: the previous application quit through its native Quit menu;
+the application bundle alone was replaced and registered with Launch Services.
+The installed copy launched and restored the existing document.
+
+## Word-compatible font metrics
+
+- [ ] With the installed regular FangSong and Times New Roman faces, compare
+  Single, 1.5 and Double against Word at 12 pt, grid disabled and paragraph
+  spacing zero. Approximate Word baseline pitches are 15.54/23.34/31.08 pt for
+  FangSong and 13.86/20.70/27.60 pt for Times New Roman.
+- [ ] Switch families and sizes rapidly. A stale metadata result must not
+  replace the new setting; loading browser fonts must not overwrite resolved
+  Word metrics. Exactly remains literal pt, and inline math/selection still work.
+- [ ] Missing native metadata preserves readable browser rendering and displays
+  the localized fallback hint in Body Typography. A missing family must not be
+  reported as resolved Helvetica. No font bytes or paths cross IPC.
+- [ ] Restart the installed app and verify prior documents, fonts and spacing
+  preferences remain intact. Font measurement is cached and never runs per key.
+
+The [calibration report](superpowers/specs/2026-12-24-word-font-metrics.md)
+records Word 16.118 native PDF measurements at five sizes, independent holdout
+validation, the shared gap-free CJK rule and known layout limits.
+
+Local validation passed: 25 quality checks, 2,083 engine tests, 1,625 desktop
+tests and 441 Rust tests; the two ignored Rust tests include the local font
+identity test, which was run explicitly and passed. Relevant Chromium and WebKit
+checks include measured visual-row pitch, all three presets and cross-element
+selection. The release bundle retains the existing large-chunk warning.
+After normal Quit, only the application bundle was replaced, registered and
+launched. The installed executable matches the tested release build, prior
+typography preferences are unchanged, and the document reopened. Installed Editor
+settings show 12 pt/Single without a native-metrics fallback warning.
+
+### Shared CJK line-height rule
+
+- [ ] FangSong, FangSong_GB2312, SimSun and SimHei with the same hhea ascent/descent
+  receive the same 1.3 em single-line height. Family names never select a fitted
+  coefficient; different hhea metrics (YaHei, DengXian and Yu Gothic) produce
+  different heights through the same formula.
+- [ ] CJK calculation excludes lineGap even when it is large, and does not swap
+  hhea for differing OS/2 Win or Typo values. Latin metrics retain their previous
+  leading policy. Fixed point spacing remains literal pt.
+- [ ] Compare 1/1.5/2 multiples and selection geometry after a font switch.
+  The 69 native Word probe regression allows less than 0.25 pt average-pitch
+  difference; this does not assert identical first-line baselines or pagination.
+
+The common-rule regression failed against the former implementation before the
+fix. Native metric tests and the explicit installed-font check passed after it;
+FangSong now reports `source: fontTables`, `singleLineEm: 1.3`. Nine relevant
+Chromium checks and five WebKit paragraph checks passed, including actual text
+row advance at all three presets for five CJK families and Times New Roman.
+
+Shared-rule delivery validation: `pnpm verify` passed 25 quality checks,
+2,083 engine tests, 1,625 desktop tests and 442 Rust tests (two ignored;
+installed-font verification was run explicitly and passed). The existing
+large-chunk warning remains. The prior app exited through the macOS normal
+termination API, the bundle alone was replaced and registered, and the installed
+copy was launched. Its executable matches the release build. Native descriptor
+resolution verifies FangSong at 1.3 em with source `fontTables` and Times New
+Roman at its unchanged table-derived ratio.

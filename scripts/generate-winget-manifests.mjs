@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// Modified for PaperMd from oh-my-md (Apache-2.0). See NOTICE.
 /**
  * Generate WinGet manifests (microsoft/winget-pkgs) for a published oh-my-md release.
  *
@@ -170,6 +171,10 @@ export function buildWingetManifests({
 export function writeWingetManifests(options) {
   const { outDir, version } = options
   const metadata = readTauriMetadata(options.tauriConfPath)
+  // This generator targets the upstream package and release URLs exclusively.
+  if (metadata.productName !== "oh-my-md") {
+    throw new Error(`Refusing to publish ${metadata.productName} as ${WINGET_PACKAGE_ID}`)
+  }
   const files = buildWingetManifests({
     version,
     sha256: options.sha256,

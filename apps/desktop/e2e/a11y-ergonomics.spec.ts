@@ -18,7 +18,7 @@ const openPalette = async (page: Page) => {
 test("traps Tab inside the dialog and marks the shell inert", async ({ page }) => {
   await openPalette(page)
 
-  const input = page.getByRole("combobox")
+  const input = page.getByRole("dialog").getByRole("combobox")
   await expect(input).toBeFocused()
   // The shell is inert, not merely dimmed: Chromium refuses to focus it.
   await expect(page.locator(".workspace-body")).toHaveAttribute("inert", "")
@@ -50,7 +50,7 @@ test("closes on Escape and hands focus back to the opener", async ({ page }) => 
 
 test("an IME-composing Enter does not execute the active command", async ({ page }) => {
   await openPalette(page)
-  const input = page.getByRole("combobox")
+  const input = page.getByRole("dialog").getByRole("combobox")
   await expect(input).toBeFocused()
 
   const client = await page.context().newCDPSession(page)

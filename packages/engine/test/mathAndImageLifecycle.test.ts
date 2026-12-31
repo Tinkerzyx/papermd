@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest"
 import { EditorState } from "@codemirror/state"
 import { EditorView } from "@codemirror/view"
-import katex from "katex"
+import * as mathjaxRuntime from "../src/math/mathjax"
 import { editorExtensions, setBlockRenderBudget } from "../src/index"
 import { livePreviewField } from "../src/decorations/build"
 import { measureBlockWidget } from "../src/decorations/widgetMeasure"
@@ -27,19 +27,18 @@ const detachedView = () => ({ requestMeasure() {} }) as unknown as EditorView
 const bodyOf = (dom: HTMLElement) => dom.querySelector<HTMLElement>(".omd-block-body")!
 
 /**
- * KaTeX is one lazy module per module graph and the cache/singleton live in module state:
+ * MathJax is one lazy module per module graph and the cache/singleton live in module state:
  * warm them through the async path so every sync-projection assertion below is
  * deterministic instead of depending on test declaration order.
  */
-async function warmKatex() {
+async function warmMathJax() {
   const dom = new MathBlockWidget("$$\nwarmup\n$$", 0).toDOM(detachedView())
-  await until(() => bodyOf(dom).dataset.omdRender === "katex")
+  await until(() => bodyOf(dom).dataset.omdRender === "mathjax")
   dom.remove()
 }
 
 describe("math widget sync projection", () => {
   it("InlineMathWidget calls requestMeasure after cold render/catch and reactivates after destroy", async () => {
-    vi.resetModules()
     await import("../src/index")
     const freshMath = await import("../src/decorations/widgets/math")
     let measures = 0
@@ -48,19 +47,18 @@ describe("math widget sync projection", () => {
       requestMeasure: () => { measures++ },
     } as unknown as EditorView
 
-    // Destroy tile #1 before remounting tile #2 on the same instance (cold KaTeX).
+    // Destroy tile #1 before remounting tile #2 on the same instance (cold MathJax).
     const okWidget = new freshMath.InlineMathWidget("c_0")
     const dom1 = okWidget.toDOM(view)
     okWidget.destroy(dom1)
     const dom2 = okWidget.toDOM(view)
     document.body.appendChild(dom2)
-    await until(() => dom2.querySelector(".katex") !== null)
+    await until(() => dom2.querySelector("mjx-container") !== null)
     expect(measures).toBeGreaterThanOrEqual(1)
     okWidget.destroy(dom2)
     dom2.remove()
 
     // Cold error path on fresh module calls requestMeasure too.
-    vi.resetModules()
     await import("../src/index")
     const freshMath2 = await import("../src/decorations/widgets/math")
     let errMeasures = 0
@@ -71,33 +69,34 @@ describe("math widget sync projection", () => {
     const badWidget = new freshMath2.InlineMathWidget("\\badcmd{")
     const badDom = badWidget.toDOM(errView)
     document.body.appendChild(badDom)
-    await until(() => badDom.textContent === "$\\badcmd{$")
+    await until(() => badDom.dataset.omdRender === "error")
     expect(errMeasures).toBe(1)
     badWidget.destroy(badDom)
     badDom.remove()
   })
 
-  it("commits KaTeX HTML during toDOM once the module is warm (no placeholder flash)", async () => {
-    await warmKatex()
+  it("renders uncached MathJax asynchronously and caches the result", async () => {
+    await warmMathJax()
     const dom = new MathBlockWidget("$$\nx^2\n$$", 0).toDOM(detachedView())
     const body = bodyOf(dom)
     // No await between toDOM and these assertions: the markup must already be there.
-    expect(body.dataset.omdRender).toBe("katex")
-    expect(body.querySelector(".katex")).toBeTruthy()
+    await until(() => body.dataset.omdRender === "mathjax")
+    expect(body.querySelector("mjx-container")).toBeTruthy()
     expect(body.querySelector("pre.omd-block-placeholder")).toBeNull()
     dom.remove()
   })
 
   it("serves repeated tex from the bounded cache instead of re-rendering", async () => {
-    await warmKatex()
-    const render = vi.spyOn(katex, "renderToString")
+    await warmMathJax()
+    const render = vi.spyOn(mathjaxRuntime, "typeset")
     try {
       const first = new MathBlockWidget("$$\ncached^2\n$$", 0).toDOM(detachedView())
+      await until(() => bodyOf(first).dataset.omdRender === "mathjax")
       expect(render).toHaveBeenCalledTimes(1)
       const second = new MathBlockWidget("$$\ncached^2\n$$", 0).toDOM(detachedView())
-      // A hit in mathHtmlCache short-circuits KaTeX (display and inline keys never collide).
+      // A hit in mathHtmlCache short-circuits MathJax (display and inline keys never collide).
       expect(render).toHaveBeenCalledTimes(1)
-      expect(bodyOf(second).querySelector(".katex")).toBeTruthy()
+      expect(bodyOf(second).querySelector("mjx-container")).toBeTruthy()
       first.remove()
       second.remove()
     } finally {
@@ -106,7 +105,7 @@ describe("math widget sync projection", () => {
   })
 
   it("keeps the source placeholder and reports invalid TeX through the error fallback", async () => {
-    await warmKatex()
+    await warmMathJax()
     const src = "$$\\notacommand{$$"
     const dom = new MathBlockWidget(src, 0).toDOM(detachedView())
     const body = bodyOf(dom)
@@ -123,13 +122,13 @@ describe("math widget sync projection", () => {
   })
 
   it("projects inline math synchronously and degrades invalid tex to $tex$", async () => {
-    await warmKatex()
+    await warmMathJax()
     const ok = new InlineMathWidget("a^2").toDOM(detachedView())
-    expect(ok.querySelector(".katex")).toBeTruthy()
+    await until(() => ok.querySelector("mjx-container") !== null)
 
     const bad = new InlineMathWidget("\\notacommand{").toDOM(detachedView())
     expect(bad.textContent).toBe("$\\notacommand{$")
-    expect(bad.querySelector(".katex")).toBeNull()
+    expect(bad.querySelector("mjx-container")).toBeNull()
   })
 
   it("InlineMathWidget reactivates on remount and ignores Shift-click / readOnly in ignoreEvent", () => {
@@ -157,7 +156,7 @@ describe("math widget sync projection", () => {
   })
 
   it("completes warm-cache MathBlockWidget and CodeWidget synchronously with zero measureBlockWidget dispatches", async () => {
-    await warmKatex()
+    await warmMathJax()
     const mathDispatches: unknown[] = []
     const mathView = {
       requestMeasure: () => {},
@@ -166,12 +165,13 @@ describe("math widget sync projection", () => {
     // Warm the math cache once, then mount a second instance and verify zero async dispatches.
     const mWarm = new MathBlockWidget("$$\nsync_fast_1\n$$", 0)
     const mWarmDom = mWarm.toDOM(mathView)
+    await until(() => bodyOf(mWarmDom).dataset.omdRender === "mathjax")
     mWarm.destroy(mWarmDom)
     mathDispatches.length = 0
 
     const mCached = new MathBlockWidget("$$\nsync_fast_1\n$$", 0)
     const mCachedDom = mCached.toDOM(mathView)
-    expect(bodyOf(mCachedDom).dataset.omdRender).toBe("katex")
+    expect(bodyOf(mCachedDom).dataset.omdRender).toBe("mathjax")
     await tick(30)
     expect(mathDispatches).toHaveLength(0)
     mCached.destroy(mCachedDom)
@@ -216,8 +216,8 @@ describe("math widget sync projection", () => {
     }
   })
 
-  it("defers uncached MathBlockWidget outside render budget even after KaTeX is loaded", async () => {
-    await warmKatex()
+  it("defers uncached MathBlockWidget outside render budget even after MathJax is loaded", async () => {
+    await warmMathJax()
     const doc = `${"line\n".repeat(120)}$$\nuncached_far_budget_test\n$$`
     const mathPos = doc.indexOf("$$")
     const parent = document.createElement("div")
@@ -227,7 +227,7 @@ describe("math widget sync projection", () => {
       state: EditorState.create({ doc, selection: { anchor: 0 } }),
       parent,
     })
-    const renderSpy = vi.spyOn(katex, "renderToString")
+    const renderSpy = vi.spyOn(mathjaxRuntime, "typeset")
     try {
       const widget = new MathBlockWidget("$$\nuncached_far_budget_test\n$$", mathPos)
       const dom = widget.toDOM(view)

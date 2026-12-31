@@ -1,3 +1,4 @@
+// Modified for PaperMd from oh-my-md (Apache-2.0). See NOTICE.
 //! Multi-window host state: window registry, focus order (MRU), the
 //! per-window mirror used by open-file routing, and the per-window
 //! pending-open-files queue. Pure core — no Tauri types in the registry
@@ -343,7 +344,7 @@ fn build_editor_window<R: tauri::Runtime>(
     let theme = crate::startup_window_theme(&crate::workspace::get_settings().unwrap_or_default());
     let mut builder =
         tauri::WebviewWindowBuilder::new(app, label, tauri::WebviewUrl::App("index.html".into()))
-            .title("oh-my-md")
+            .title("PaperMd")
             .theme(theme);
     // Match `main`'s WebView2 browser flags so secondary windows reuse the same
     // environment: HideCursorWhileTyping keeps the pointer visible in Save-As

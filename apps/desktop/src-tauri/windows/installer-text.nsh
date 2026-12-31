@@ -1,20 +1,21 @@
-; oh-my-md installer welcome/finish copy (en + zh).
+; Modified for PaperMd from oh-my-md (Apache-2.0). See NOTICE.
+; PaperMd installer welcome/finish copy (en + zh).
 ; Included via bundle.windows.nsis.installerHooks before MUI pages are inserted.
 
-LangString OMD_WELCOME_TITLE ${LANG_ENGLISH} "Welcome to oh-my-md Setup"
-LangString OMD_WELCOME_TITLE ${LANG_SIMPCHINESE} "欢迎使用 oh-my-md 安装向导"
+LangString OMD_WELCOME_TITLE ${LANG_ENGLISH} "Welcome to PaperMd Setup"
+LangString OMD_WELCOME_TITLE ${LANG_SIMPCHINESE} "欢迎使用 PaperMd 安装向导"
 
-LangString OMD_WELCOME_TEXT ${LANG_ENGLISH} "This will install oh-my-md on your computer.$\r$\n$\r$\nClick Next to continue, or Cancel to exit."
-LangString OMD_WELCOME_TEXT ${LANG_SIMPCHINESE} "欢迎使用 oh-my-md 安装向导。$\r$\n点击「下一步」开始安装，或点击「取消」退出。"
+LangString OMD_WELCOME_TEXT ${LANG_ENGLISH} "This will install PaperMd on your computer.$\r$\n$\r$\nClick Next to continue, or Cancel to exit."
+LangString OMD_WELCOME_TEXT ${LANG_SIMPCHINESE} "欢迎使用 PaperMd 安装向导。$\r$\n点击「下一步」开始安装，或点击「取消」退出。"
 
 !define MUI_WELCOMEPAGE_TITLE "$(OMD_WELCOME_TITLE)"
 !define MUI_WELCOMEPAGE_TEXT "$(OMD_WELCOME_TEXT)"
 
-LangString OMD_FINISH_TITLE ${LANG_ENGLISH} "Completing oh-my-md Setup"
-LangString OMD_FINISH_TITLE ${LANG_SIMPCHINESE} "完成 oh-my-md 安装"
+LangString OMD_FINISH_TITLE ${LANG_ENGLISH} "Completing PaperMd Setup"
+LangString OMD_FINISH_TITLE ${LANG_SIMPCHINESE} "完成 PaperMd 安装"
 
-LangString OMD_FINISH_TEXT ${LANG_ENGLISH} "oh-my-md has been installed on your computer.$\r$\n$\r$\nClick Finish to close this wizard."
-LangString OMD_FINISH_TEXT ${LANG_SIMPCHINESE} "oh-my-md 已安装完成。$\r$\n$\r$\n点击「完成」关闭安装向导。"
+LangString OMD_FINISH_TEXT ${LANG_ENGLISH} "PaperMd has been installed on your computer.$\r$\n$\r$\nClick Finish to close this wizard."
+LangString OMD_FINISH_TEXT ${LANG_SIMPCHINESE} "PaperMd 已安装完成。$\r$\n$\r$\n点击「完成」关闭安装向导。"
 
 !define MUI_FINISHPAGE_TITLE "$(OMD_FINISH_TITLE)"
 !define MUI_FINISHPAGE_TEXT "$(OMD_FINISH_TEXT)"
@@ -24,8 +25,8 @@ LangString OMD_FINISH_TEXT ${LANG_SIMPCHINESE} "oh-my-md 已安装完成。$\r$\
 ; cannot uninstall a per-machine MSI anyway. Fail with a distinct exit code
 ; instead of silently creating a second side-by-side installation.
 ; Documented in docs/guides/windows-installer.md: 1603 = MSI remnant detected.
-LangString OMD_SILENT_MSI_BLOCK ${LANG_ENGLISH} "An MSI installation of oh-my-md was detected. Silent installs cannot migrate it. Run the setup wizard once (it will guide you through removing the MSI), then retry."
-LangString OMD_SILENT_MSI_BLOCK ${LANG_SIMPCHINESE} "检测到旧版 oh-my-md 的 MSI 安装。静默安装无法完成迁移：请手动运行一次安装向导（会引导卸载 MSI）后重试。"
+LangString OMD_SILENT_MSI_BLOCK ${LANG_ENGLISH} "An MSI installation of PaperMd was detected. Silent installs cannot migrate it. Run the setup wizard once (it will guide you through removing the MSI), then retry."
+LangString OMD_SILENT_MSI_BLOCK ${LANG_SIMPCHINESE} "检测到旧版 PaperMd 的 MSI 安装。静默安装无法完成迁移：请手动运行一次安装向导（会引导卸载 MSI）后重试。"
 
 !macro NSIS_HOOK_PREINSTALL
   ; Guard silent installs only. Interactive and passive installs are handled

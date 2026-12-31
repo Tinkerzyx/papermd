@@ -1,3 +1,9 @@
+// Modified for PaperMd from oh-my-md (Apache-2.0). See NOTICE.
+import { paragraphHtml } from "./paragraphHtml"
+import { reviewTextHtml, reviewBlockHtml } from "../review/export"
+import { indexedTableHtml, referenceHtml } from "./tableIndexHtml"
+import MATH_SVG_CSS from "../math/styles.css?raw"
+import { prepareMath } from "../math/model"
 import type { EditorState } from "@codemirror/state"
 import type { SyntaxNode } from "@lezer/common"
 import { parseComplexTableBlock } from "../parse/complexTable"
@@ -5,7 +11,7 @@ import { resolveEmoji } from "../parse/emoji"
 import { decodeHtmlEntity } from "../parse/entities"
 import { parseFenceInfo } from "../fenceInfo"
 import { linkParts, type LinkParts } from "../semantic/link"
-import { headingPlainText, isEffectiveHeading, isEffectiveSetextHeading } from "../semantic/heading"
+import { headingAttributes, headingPlainText, isEffectiveHeading, isEffectiveSetextHeading } from "../semantic/heading"
 import { imageParts } from "../semantic/image"
 import { escapeParts } from "../semantic/breaks"
 import {
@@ -16,8 +22,7 @@ import {
   taskCheckboxHtml,
   type ExportContext,
 } from "./exportDoc"
-import { loadKatexExportCss } from "./katexAssets"
-import { EXPORT_BODY_CSS } from "./styles"
+import { EXPORT_BODY_CSS, TABLE_INDEX_CSS } from "./styles"
 import { anchorHtml, escapeHtml, imageHtml, richImageSrc, type RichImageOptions } from "./primitives"
 import { mathTexOf } from "../semantic/math"
 import {
@@ -38,7 +43,7 @@ import {
 } from "./printSetup"
 
 const SKIP = new Set([
-  "HeaderMark", "EmphasisMark", "StrikethroughMark", "HighlightMark",
+  "CriticAdditionMark", "HeaderMark", "EmphasisMark", "StrikethroughMark", "HighlightMark",
   "UnderlineMark", "KbdMark", "CodeMark", "CodeInfo", "LinkMark", "QuoteMark",
   "ListMark", "TableDelimiter", "RiseMark", "FootnoteMark",
 ])
@@ -48,21 +53,22 @@ function children(
   state: EditorState,
   ctx: ExportContext,
   from = node.from,
-  to = node.to,
+  to = headingAttributes(node, state.doc)?.from ?? node.to,
 ): string {
   let html = ""
   let pos = from
   for (let child = node.firstChild; child && child.from < to; child = child.nextSibling) {
-    if (child.from > pos) html += escapeHtml(state.doc.sliceString(pos, child.from))
+    if (child.to <= from) continue
+    if (child.from > pos) html += reviewTextHtml(state, pos, child.from, ctx.equations)
     html += render(child, state, ctx)
     pos = Math.min(child.to, to)
   }
-  if (pos < to) html += escapeHtml(state.doc.sliceString(pos, to))
+  if (pos < to) html += reviewTextHtml(state, pos, to, ctx.equations)
   return html
 }
 
 function inline(node: SyntaxNode, state: EditorState, ctx: ExportContext): string {
-  if (!node.firstChild) return escapeHtml(state.doc.sliceString(node.from, node.to))
+  if (!node.firstChild) return reviewTextHtml(state, node.from, node.to, ctx.equations)
   return children(node, state, ctx)
 }
 
@@ -110,6 +116,9 @@ function skippedMarkHtml(node: SyntaxNode, state: EditorState): string | null {
 }
 
 function render(node: SyntaxNode, state: EditorState, ctx: ExportContext): string {
+  return reviewBlockHtml(node, renderNode(node, state, ctx), ctx.equations)
+}
+function renderNode(node: SyntaxNode, state: EditorState, ctx: ExportContext): string {
   const skipped = skippedMarkHtml(node, state)
   if (skipped !== null) return skipped
   switch (node.name) {
@@ -129,10 +138,11 @@ function render(node: SyntaxNode, state: EditorState, ctx: ExportContext): strin
     case "ATXHeading4": return headingTag(4, node, ctx, inline(node, state, ctx))
     case "ATXHeading5": return headingTag(5, node, ctx, inline(node, state, ctx))
     case "ATXHeading6": return headingTag(6, node, ctx, inline(node, state, ctx))
-    case "Paragraph": return `<p>${inline(node, state, ctx)}</p>`
+    case "Paragraph": return figureHtml(node, state, ctx) as string | null ?? (ctx.equations.tables?.tables.some(t => t.caption?.from === node.from) ? "" : `<p>${inline(node, state, ctx)}</p>`)
     case "Emphasis": return `<em>${inline(node, state, ctx)}</em>`
     case "StrongEmphasis": return `<strong>${inline(node, state, ctx)}</strong>`
     case "Strikethrough": return `<del>${inline(node, state, ctx)}</del>`
+    case "CriticAddition": return `<span class="omd-review-addition">${inline(node, state, ctx)}</span>`
     case "Highlight": return `<mark>${inline(node, state, ctx)}</mark>`
     case "Underline": return `<u>${inline(node, state, ctx)}</u>`
     case "Kbd": return `<kbd>${inline(node, state, ctx)}</kbd>`
@@ -196,21 +206,50 @@ function render(node: SyntaxNode, state: EditorState, ctx: ExportContext): strin
     case "Blockquote": return `<blockquote>${children(node, state, ctx)}</blockquote>`
     case "HorizontalRule": return "<hr>"
     case "Table":
-      return syncTableHtml(node, state, ctx) ?? escapeHtml(state.doc.sliceString(node.from, node.to))
+      return wrapIndexedTable(node, state, ctx, syncTableHtml(node, state, ctx) ?? escapeHtml(state.doc.sliceString(node.from, node.to)))
     case "HTMLBlock": {
       const raw = state.doc.sliceString(node.from, node.to)
       if (isExplicitPageBreakHtml(raw)) return PAGE_BREAK_HTML
       const model = parseComplexTableBlock(raw)
-      if (model) return syncComplexTableHtml(model)
+      if (model) return wrapIndexedTable(node, state, ctx, syncComplexTableHtml(model))
       return escapeHtml(raw)
     }
+    case "EquationReference":
+      return referenceHtml(state.sliceDoc(node.from, node.to), ctx.equations)
     case "InlineMath":
     case "MathBlock":
       return `<code>${escapeHtml(state.doc.sliceString(node.from, node.to))}</code>`
     default:
       if (node.firstChild) return children(node, state, ctx)
-      return escapeHtml(state.doc.sliceString(node.from, node.to))
+      return reviewTextHtml(state, node.from, node.to, ctx.equations)
   }
+}
+
+function figureHtml(node: SyntaxNode, state: EditorState, ctx: ExportContext, opts?: ExportRichHtmlOptions): string | Promise<string> | null {
+  const figure = ctx.equations.figures?.figures.find(f => f.from === node.from)
+  if (!figure) return null
+  const image = node.getChild("Image")!
+  const build = (body: string, caption: string) => `<figure class="omd-indexed-figure" id="${escapeHtml(figure.id)}">${body}<figcaption>${escapeHtml(figure.captionPrefix)}${caption}${escapeHtml(figure.captionSuffix)}</figcaption></figure>`
+  const { titleFrom, titleTo } = figure.caption
+  if (!opts) return build(render(image, state, ctx), children(image, state, ctx, titleFrom, titleTo))
+  return Promise.all([renderRich(image, state, opts, ctx), richChildren(image, state, opts, ctx, titleFrom, titleTo)]).then(([body, title]) => build(body, title))
+}
+
+function wrapIndexedTable(node: SyntaxNode, state: EditorState, ctx: ExportContext, body: string): string {
+  const table = ctx.equations.tables?.tables.find(entry => entry.from === node.from)
+  const caption = table?.caption
+  const captionNode = caption ? ctx.topNode.getChildren("Paragraph").find(p => p.from === caption.from) : undefined
+  const title = caption && captionNode ? children(captionNode, state, ctx, caption.titleFrom, caption.titleTo) : ""
+  return indexedTableHtml(table, body, title)
+}
+
+async function wrapRichIndexedTable(node: SyntaxNode, state: EditorState, ctx: ExportContext, opts: ExportRichHtmlOptions, body: string): Promise<string> {
+  const table = ctx.equations.tables?.tables.find(entry => entry.from === node.from)
+  const caption = table?.caption
+  const captionNode = caption ? ctx.topNode.getChildren("Paragraph").find(p => p.from === caption.from) : undefined
+  if (opts.typographyCss && !table) return `<figure class="omd-indexed-table">${body}</figure>`
+  const title = caption && captionNode ? await richChildren(captionNode, state, opts, ctx, caption.titleFrom, caption.titleTo) : ""
+  return indexedTableHtml(table, body, title)
 }
 
 function printStyleTag(setup?: PrintSetup): string {
@@ -228,7 +267,7 @@ function exportDocumentBody(body: string): string {
 
 function exportTitleHtml(setup?: PrintSetup): string {
   const title = setup?.headerTitle?.trim()
-  return escapeHtml(title || "oh-my-md")
+  return escapeHtml(title || "PaperMd")
 }
 
 const EXPORT_CSP_META = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: https: http:; style-src 'unsafe-inline'; script-src 'none'; font-src data:; base-uri 'none'; form-action 'none'">`
@@ -236,7 +275,7 @@ const EXPORT_CSP_META = `<meta http-equiv="Content-Security-Policy" content="def
 export function exportHtml(state: EditorState, print?: PrintSetup): string {
   const ctx = prepareExportDocument(state)
   const body = exportDocumentBody(render(ctx.topNode, state, ctx))
-  return `<!doctype html><html><head><meta charset="utf-8">${EXPORT_CSP_META}<title>${exportTitleHtml(print)}</title><style>${EXPORT_BODY_CSS}</style>${printStyleTag(print)}</head><body>${body}</body></html>`
+  return `<!doctype html><html><head><meta charset="utf-8">${EXPORT_CSP_META}<title>${exportTitleHtml(print)}</title><style>${EXPORT_BODY_CSS}</style><style>${TABLE_INDEX_CSS}</style>${printStyleTag(print)}</head><body>${body}</body></html>`
 }
 
 // ---------------------------------------------------------------------------
@@ -244,6 +283,13 @@ export function exportHtml(state: EditorState, print?: PrintSetup): string {
 // ---------------------------------------------------------------------------
 
 export interface ExportRichHtmlOptions extends RichImageOptions {
+  /** Point-based editor styles opt in to the live paragraph and object layout. */
+  typographyCss?: string
+  /** PNG captures a continuous screen surface with no page setup. */
+  screenOnly?: boolean
+  /** Explicit standalone modes always disable the native handshake. */
+  standaloneLayout?: "continuous" | "paged"
+  signal?: AbortSignal
   /** Page setup embedded after base typography and before custom CSS. Defaults to the shared contract. */
   print?: PrintSetup
   /** Explicit export theme; drives the data-omd-theme/data-theme root attributes. */
@@ -268,17 +314,18 @@ async function richChildren(
   opts: ExportRichHtmlOptions,
   ctx: ExportContext,
   from = node.from,
-  to = node.to,
+  to = headingAttributes(node, state.doc)?.from ?? node.to,
 ): Promise<string> {
   let html = ""
   let pos = from
-  for (let child = node.firstChild; child && child.from < to; child = child.nextSibling) {
-    if (child.from > pos) html += escapeHtml(state.doc.sliceString(pos, child.from))
+  for (let child = node.childAfter(from); child && child.from < to; child = child.nextSibling) {
+    if (child.to <= from) continue
+    if (child.from > pos) html += reviewTextHtml(state, pos, child.from, ctx.equations)
     const rendered = renderRich(child, state, opts, ctx)
     html += typeof rendered === "string" ? rendered : await rendered
     pos = Math.min(child.to, to)
   }
-  if (pos < to) html += escapeHtml(state.doc.sliceString(pos, to))
+  if (pos < to) html += reviewTextHtml(state, pos, to, ctx.equations)
   return html
 }
 
@@ -293,7 +340,13 @@ async function richLabelHtml(
   return richChildren(node, state, opts, ctx, parts.labelFrom, parts.labelTo)
 }
 
-function renderRich(
+function renderRich(node: SyntaxNode, state: EditorState, opts: ExportRichHtmlOptions, ctx: ExportContext): string | Promise<string> {
+  const body = renderRichNode(node, state, opts, ctx)
+  return typeof body === "string" ? reviewBlockHtml(node, body, ctx.equations)
+    : body.then(html => reviewBlockHtml(node, html, ctx.equations))
+}
+
+function renderRichNode(
   node: SyntaxNode,
   state: EditorState,
   opts: ExportRichHtmlOptions,
@@ -303,13 +356,17 @@ function renderRich(
   if (skipped !== null) return skipped
   switch (node.name) {
     case "FrontMatter": return ""
+    case "InlineCode": return render(node, state, ctx)
+    case "EquationReference":
+      return referenceHtml(state.sliceDoc(node.from, node.to), ctx.equations)
     case "InlineMath": {
       const tex = state.doc.sliceString(node.from, node.to).replace(/^\$|\$$/g, "")
-      return renderMathHtml(tex.trim(), false)
+      return renderMathHtml(prepareMath(tex.trim(), false, ctx.equations).tex, false)
     }
     case "MathBlock": {
       const tex = mathTexOf(state.doc.sliceString(node.from, node.to))
-      return renderMathHtml(tex, true)
+      const math = renderMathHtml(prepareMath(tex, true, ctx.equations, ctx.equations.equations.find(eq => eq.from === node.from)).tex, true)
+      return opts.typographyCss ? math.then(html => `<div class="omd-display-math">${html}</div>`) : math
     }
     case "FencedCode":
     case "CodeBlock": {
@@ -335,12 +392,12 @@ function renderRich(
     }
     case "Table":
       return richTableHtml(node, state, ctx, opts).then(
-        table => table ?? escapeHtml(state.doc.sliceString(node.from, node.to)))
+        table => wrapRichIndexedTable(node, state, ctx, opts, table ?? escapeHtml(state.doc.sliceString(node.from, node.to))))
     case "HTMLBlock": {
       const raw = state.doc.sliceString(node.from, node.to)
       if (isExplicitPageBreakHtml(raw)) return PAGE_BREAK_HTML
       const model = parseComplexTableBlock(raw)
-      if (model) return richComplexTableHtml(model, opts)
+      if (model) return richComplexTableHtml(model, opts).then(body => wrapRichIndexedTable(node, state, ctx, opts, body))
       return escapeHtml(raw)
     }
     case "FootnoteDefinition": {
@@ -363,10 +420,16 @@ function renderRich(
     case "ATXHeading4": return richChildren(node, state, opts, ctx).then(s => headingTag(4, node, ctx, s))
     case "ATXHeading5": return richChildren(node, state, opts, ctx).then(s => headingTag(5, node, ctx, s))
     case "ATXHeading6": return richChildren(node, state, opts, ctx).then(s => headingTag(6, node, ctx, s))
-    case "Paragraph": return richChildren(node, state, opts, ctx).then(s => `<p>${s}</p>`)
+    case "Paragraph": {
+      const figure = figureHtml(node, state, ctx, opts)
+      if (figure !== null) return figure
+      if (ctx.equations.tables?.tables.some(t => t.caption?.from === node.from)) return ""
+      return paragraphHtml(node, state, !!opts.typographyCss, (from, to) => richChildren(node, state, opts, ctx, from, to))
+    }
     case "Emphasis": return richChildren(node, state, opts, ctx).then(s => `<em>${s}</em>`)
     case "StrongEmphasis": return richChildren(node, state, opts, ctx).then(s => `<strong>${s}</strong>`)
     case "Strikethrough": return richChildren(node, state, opts, ctx).then(s => `<del>${s}</del>`)
+    case "CriticAddition": return richChildren(node, state, opts, ctx).then(s => `<span class="omd-review-addition">${s}</span>`)
     case "Highlight": return richChildren(node, state, opts, ctx).then(s => `<mark>${s}</mark>`)
     case "Underline": return richChildren(node, state, opts, ctx).then(s => `<u>${s}</u>`)
     case "Kbd": return richChildren(node, state, opts, ctx).then(s => `<kbd>${s}</kbd>`)
@@ -409,7 +472,7 @@ export async function exportRichHtml(
   const theme = options.theme ?? "light"
   // Standalone `.html` files must not carry the native handshake script: it is
   // dead weight there, and the document gets the no-script CSP instead.
-  const includeReadyScript = options.includeReadyScript ?? true
+  const includeReadyScript = !options.standaloneLayout && (options.includeReadyScript ?? true)
   // Both shapes carry a policy: the standalone file forbids every script, and
   // the native inline document allows exactly the readiness handshake by hash.
   const csp = includeReadyScript ? EXPORT_NATIVE_CSP_META : EXPORT_CSP_META
@@ -417,21 +480,21 @@ export async function exportRichHtml(
   const ctx = prepareExportDocument(state)
   const renderedBody = await renderRich(ctx.topNode, state, options, ctx)
   const body = exportDocumentBody(renderedBody)
-  // Only load and inline the KaTeX stylesheet + 20 woff2 fonts when the
-  // rendered document actually contains KaTeX output (including table cells).
-  const katexCss = body.includes('class="katex') ? await loadKatexExportCss() : ""
-  // KaTeX first so both the base typography and user CSS can override it.
-  // `@media print` adds zero CSS specificity, so `printStyle` must follow
-  // `baseStyle`/`widthStyle` to reset body padding/max-width while preceding
-  // `customStyle` so user `@page` and print rules win.
-  const katexStyle = katexCss ? `<style>${katexCss}</style>` : ""
-  const baseStyle = `<style>${EXPORT_BODY_CSS}</style>`
+  const baseStyle = `<style>${EXPORT_BODY_CSS}</style><style>${TABLE_INDEX_CSS}</style>${MATH_SVG_CSS ? `<style>${MATH_SVG_CSS}</style>` : ""}`
   const widthStyle = options.fullWidth
     ? "<style>html,body{max-width:none;overflow-x:hidden}</style><style>body>.omd-mermaid{width:auto;max-width:100%;left:auto;transform:none;overflow-x:visible}.omd-mermaid svg{max-width:100%;height:auto}</style>"
     : ""
-  const printStyle = printStyleTag(options.print)
+  const typography = options.typographyCss ? `<style>${escapeStyleText(options.typographyCss)}</style>` : ""
+  const printStyle = options.standaloneLayout || options.screenOnly ? "" : printStyleTag(options.print)
   const customStyle = options.customCss
     ? `<style>${escapeStyleText(options.customCss)}</style>`
     : ""
-  return `<!doctype html><html data-omd-theme="${theme}" data-theme="${theme}"><head><meta charset="utf-8">${csp}<title>${exportTitleHtml(options.print)}</title>${katexStyle}${baseStyle}${widthStyle}${printStyle}${customStyle}${SHIKI_DARK_CSS}</head><body>${body}${readyScript}</body></html>`
+  const head = `<!doctype html><html data-omd-theme="${theme}" data-theme="${theme}"><head><meta charset="utf-8">${csp}<title>${exportTitleHtml(options.print)}</title>`
+  const styles = `${baseStyle}${widthStyle}${typography}${printStyle}${customStyle}${SHIKI_DARK_CSS}`
+  if (options.standaloneLayout === "paged") {
+    options.signal?.throwIfAborted()
+    const { pagedHtml } = await import("./pagedHtml")
+    return pagedHtml(head, styles, body, options.print ?? DEFAULT_PRINT_SETUP, options.signal)
+  }
+  return `${head}${styles}</head><body>${body}${readyScript}</body></html>`
 }

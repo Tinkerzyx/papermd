@@ -45,10 +45,10 @@ describe("statusbar stats debouncing", () => {
       })
       // 防抖窗口内：statusbar 仍显示 0 词（空文档基线）。
       // 注意两级窗口：物化 250ms（doc 进 App state）+ 统计防抖 250ms。
-      expect(document.querySelector(".statusbar")?.textContent).not.toContain("2")
+      expect(document.querySelector(".statusbar")?.textContent).not.toContain("2 words")
       act(() => { vi.advanceTimersByTime(600) })
       // 防抖到期：显示 "hello world" 的 2 词
-      expect(document.querySelector(".statusbar")?.textContent).toContain("2")
+      expect(document.querySelector(".statusbar")?.textContent).toContain("2 words")
     } finally {
       vi.useRealTimers()
     }

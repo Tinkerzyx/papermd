@@ -1,10 +1,11 @@
+// Modified for PaperMd from oh-my-md (Apache-2.0). See NOTICE.
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::path::Path;
 use std::sync::Mutex;
 use tauri::menu::{
-    AboutMetadata, CheckMenuItem, CheckMenuItemBuilder, Menu, MenuBuilder, MenuItem,
-    MenuItemBuilder, PredefinedMenuItem, Submenu, SubmenuBuilder,
+    CheckMenuItem, CheckMenuItemBuilder, Menu, MenuBuilder, MenuItem, MenuItemBuilder,
+    PredefinedMenuItem, Submenu, SubmenuBuilder,
 };
 use tauri::{App, AppHandle, Emitter, Manager, Runtime, State};
 
@@ -12,11 +13,6 @@ mod labels;
 pub use labels::{menu_strings, MenuLabels};
 
 const MENU_EVENT: &str = "menu-command";
-
-/// Project home page shown in the native About panel. Must match
-/// `PROJECT_URL` in `apps/desktop/src/constants.ts`; the cross-layer test
-/// pins both to the same repository slug.
-const PROJECT_URL: &str = "https://github.com/Zuixi/oh-my-md";
 
 /// View-mode toggles mirrored as checkable native menu items. Single-word fields
 /// so no serde field rename is needed on the wire.
@@ -342,35 +338,10 @@ pub fn set_menu_locale(
 }
 
 fn app_submenu<R: Runtime, M: Manager<R>>(app: &M, l: &MenuLabels) -> tauri::Result<Submenu<R>> {
-    // The native panel is the only About surface on macOS (`PredefinedMenuItem::about`
-    // ignores website/license there, so the URL and build date live in `credits`).
-    // No explicit `icon`: the panel falls back to NSApplication's app icon, which
-    // is the full-resolution bundle icon. `default_window_icon()` would be the
-    // first PNG in `bundle.icon` (32x32) and visibly soft.
-    let package = app.package_info();
-    let build_year = crate::build_info::BUILD_DATE
-        .split('-')
-        .next()
-        .unwrap_or("2026");
-    let metadata = AboutMetadata {
-        name: Some(package.name.clone()),
-        version: Some(package.version.to_string()),
-        copyright: Some(format!("© {build_year} oh-my-md Contributors")),
-        credits: Some(format!(
-            "{} {}\n{PROJECT_URL}",
-            l.build,
-            crate::build_info::BUILD_DATE
-        )),
-        ..Default::default()
-    };
+    // Route to the same offline notices as Settings on every platform.
     SubmenuBuilder::new(app, l.app_menu)
-        .item(&PredefinedMenuItem::about(
-            app,
-            Some(l.about),
-            Some(metadata),
-        )?)
+        .item(&item(app, "about", l.about, None)?)
         .separator()
-        .item(&item(app, "check-updates", l.check_updates, None)?)
         .item(&item(
             app,
             "export-diagnostics",
@@ -457,6 +428,7 @@ fn export_submenu<R: Runtime, M: Manager<R>>(app: &M, l: &MenuLabels) -> tauri::
         builder = builder.item(&item(app, "export-pdf", l.export_pdf, None)?);
     }
     builder
+        .item(&item(app, "export-docx", l.export_docx, None)?)
         .item(&item(app, "export-image", l.export_image, None)?)
         .build()
 }
@@ -576,6 +548,10 @@ fn view_submenu<R: Runtime, M: Manager<R>>(app: &M, l: &MenuLabels) -> tauri::Re
             None,
         )?)
         .item(&check_item(app, "view-focus", l.focus_mode, None)?)
+        .separator()
+        .item(&item(app, "zoom-in", l.zoom_in, Some("CmdOrCtrl+="))?)
+        .item(&item(app, "zoom-out", l.zoom_out, Some("CmdOrCtrl+-"))?)
+        .item(&item(app, "zoom-reset", l.zoom_reset, Some("CmdOrCtrl+0"))?)
         .separator()
         .item(&item(app, "toggle-theme", l.toggle_theme, None)?)
         .item(&item(app, "load-css", l.load_custom_css, None)?)

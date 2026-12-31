@@ -24,6 +24,11 @@ describe("FontFamilyPicker", () => {
   beforeEach(() => { initLocale("en") })
   afterEach(() => { initLocale("en") })
 
+  it("includes the visible value in a labelled trigger's accessible name", () => {
+    renderPicker({ ariaLabel: "Chinese Font" })
+    expect(screen.getByRole("button", { name: "Chinese Font: System Default" })).toBeTruthy()
+  })
+
   it("labels the trigger with the preset, loaded family, or custom fallback", () => {
     const { props, rerender } = renderPicker()
     expect(screen.getByRole("button", { name: "System Default" })).toBeTruthy()
@@ -33,6 +38,20 @@ describe("FontFamilyPicker", () => {
 
     rerender(<FontFamilyPicker {...props} value="Comic Sans" />)
     expect(screen.getByRole("button", { name: "Custom" })).toBeTruthy()
+  })
+
+  it("shows saved family names before enumeration, during loading and after failure without changing the selection", () => {
+    const { props, rerender } = renderPicker({ value: cssFamily("Times New Roman"), families: [] })
+    expect(screen.getByRole("button", { name: "Times New Roman" })).toBeTruthy()
+    expect(props.onOpen).not.toHaveBeenCalled()
+    expect(props.onSelect).not.toHaveBeenCalled()
+    rerender(<FontFamilyPicker {...props} value={cssFamily("Baekmuk's Batang")} loading families={[]} />)
+    expect(screen.getByRole("button", { name: "Baekmuk's Batang" })).toBeTruthy()
+    rerender(<FontFamilyPicker {...props} value={cssFamily("Family, With Comma")} families={null} />)
+    expect(screen.getByRole("button", { name: "Family, With Comma" })).toBeTruthy()
+    initLocale("zh")
+    rerender(<FontFamilyPicker {...props} value={cssFamily("FangSong")} families={[]} />)
+    expect(screen.getByRole("button", { name: "仿宋（FangSong）" })).toBeTruthy()
   })
 
   it("shows a failure note but keeps presets selectable when families is null", () => {

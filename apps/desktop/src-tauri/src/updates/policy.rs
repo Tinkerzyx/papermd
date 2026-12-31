@@ -1,3 +1,4 @@
+// Modified for PaperMd from oh-my-md (Apache-2.0). See NOTICE.
 //! Update install-capability policy and non-destructive restart flush.
 //!
 //! Rust owns one platform-driven capability answer instead of scattering
@@ -209,7 +210,18 @@ pub(super) fn enforce_install_capability(
     }
 }
 
+// This local derivative has no release channel. Guard all IPC entry points
+// independently of the UI and of any copied auto-check preference.
+const HAS_PAPERMD_UPDATE_CHANNEL: bool = false;
+
 pub(super) fn resolve_update_capability() -> UpdateCapability {
+    if !HAS_PAPERMD_UPDATE_CHANNEL {
+        return UpdateCapability {
+            check: false,
+            install: false,
+            reason: Some(UpdateCapabilityReason::Unsupported),
+        };
+    }
     let runtime = UpdateCapabilityRuntime {
         debug: cfg!(debug_assertions),
         platform: current_platform(),

@@ -1,11 +1,42 @@
-import { useCallback, useEffect, useRef, useSyncExternalStore } from "react"
+import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from "react"
 import type { OutlineItem } from "@omd/engine"
 import { outlineCurrentIndex } from "@omd/engine"
 import { useT } from "./i18n"
 import type { EditorStatusStore } from "./editorStatusStore"
 
+const OUTLINE_LEVELS = [1, 2, 3, 4] as const
+export type OutlineDepth = typeof OUTLINE_LEVELS[number]
+export const DEFAULT_OUTLINE_DEPTH = 4
+
+export function OutlineHeader({ depth, onChange }: {
+  depth: OutlineDepth
+  onChange: (depth: OutlineDepth) => void
+}) {
+  const t = useT()
+  return (
+    <div className="sidebar-title outline-header">
+      <span>{t("outline.title")}</span>
+      <div className="outline-levels" role="group" aria-label={t("outline.depth")}>
+        {OUTLINE_LEVELS.map(level => (
+          <button
+            key={level}
+            type="button"
+            title={t("outline.showThrough", { level })}
+            aria-pressed={level <= depth}
+            onClick={() => onChange(level)}
+          >
+            H{level}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 export function OutlinePanel(props: {
   items: readonly OutlineItem[]
+  depth?: OutlineDepth
+  preview?: boolean
   error?: string | null
   onRetry?: () => void
   resolveCurrentIndex?: (head: number) => number
@@ -13,12 +44,27 @@ export function OutlinePanel(props: {
   statusStore: EditorStatusStore
   onJump: (from: number) => void
 }) {
+  const { items, depth = DEFAULT_OUTLINE_DEPTH, resolveCurrentIndex } = props
+  // The controller resolves against the full index, including pending edits.
+  // Map hidden sections to their closest visible ancestor once per list change.
+  const visible = useMemo(() => {
+    const rows: OutlineItem[] = []
+    const indices = items.map(item => {
+      if (item.level <= depth) rows.push(item)
+      return rows.length - 1
+    })
+    return {
+      rows,
+      resolve: resolveCurrentIndex
+        ? (head: number) => indices[resolveCurrentIndex(head)] ?? -1
+        : undefined,
+    }
+  }, [items, depth, resolveCurrentIndex])
   const t = useT()
   const revealRef = useRef<HTMLDivElement | null>(null)
-  useCurrentReveal(props.items, props.statusStore, revealRef, props.resolveCurrentIndex)
+  useCurrentReveal(visible.rows, props.statusStore, revealRef, visible.resolve, depth)
   return (
-    <aside className="outline">
-      <div className="sidebar-title">{t("outline.title")}</div>
+    <div className={props.preview ? "outline-hover-body" : "outline"}>
       {props.error && props.items.length === 0 ? (
         <div className="outline-error" role="status">
           <span>{t("outline.error")}</span>
@@ -28,18 +74,20 @@ export function OutlinePanel(props: {
             </button>
           ) : null}
         </div>
+      ) : props.preview && visible.rows.length === 0 ? (
+        <div className="sidebar-empty">{t("outline.empty")}</div>
       ) : (
-        <div ref={revealRef}>
+        <div ref={props.preview ? undefined : revealRef}>
           <OutlineList
-            items={props.items}
-            resolveCurrentIndex={props.resolveCurrentIndex}
+            items={visible.rows}
+            resolveCurrentIndex={visible.resolve}
             mapOffset={props.mapOffset}
             statusStore={props.statusStore}
             onJump={props.onJump}
           />
         </div>
       )}
-    </aside>
+    </div>
   )
 }
 
@@ -78,16 +126,15 @@ function useCurrentReveal(
   items: readonly OutlineItem[],
   store: EditorStatusStore,
   revealRef: React.RefObject<HTMLDivElement | null>,
-  resolveCurrentIndex?: (head: number) => number,
+  resolveCurrentIndex: ((head: number) => number) | undefined,
+  depth: OutlineDepth,
 ) {
   const current = useCurrentOutlineIndex(items, store, resolveCurrentIndex)
-  const lastRevealedRef = useRef(-1)
   useEffect(() => {
-    if (current < 0 || current === lastRevealedRef.current) return
-    lastRevealedRef.current = current
+    if (current < 0) return
     const buttons = revealRef.current?.querySelectorAll<HTMLButtonElement>(".outline-item")
     buttons?.[current]?.scrollIntoView({ block: "nearest" })
-  }, [current, revealRef])
+  }, [current, depth, revealRef])
 }
 
 /**

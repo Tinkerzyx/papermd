@@ -33,10 +33,11 @@ function flat(nodes: readonly CellNode[]): string {
 
 function flatNode(node: CellNode): string {
   switch (node.type) {
-    case "text": case "code": case "math": case "pre": return node.text
+    case "text": case "code": case "math": case "equation-ref": case "pre": return node.text
     case "image": return node.alt
     case "br": return "<br>"
     case "hr": return "<hr>"
+    case "review-addition":
     case "em": case "strong": case "del": case "mark": case "underline":
     case "link": case "ul": case "ol": case "li": case "blockquote":
     case "sub": case "sup": case "kbd":

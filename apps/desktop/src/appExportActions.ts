@@ -1,9 +1,11 @@
-import { DEFAULT_PRINT_SETUP, exportRichHtml, type ExportRichHtmlOptions, type PrintSetup } from "@omd/engine"
+import { DEFAULT_PRINT_SETUP, exportRichHtml, type ExportRichHtmlOptions, type PrintSetup, type WordTypography } from "@omd/engine"
 import type { EditorView } from "@codemirror/view"
 import { errorMessage, type DesktopServices, type ExportWarning } from "./desktopServices"
 import { ExportImageError } from "./exportImages"
 import { t } from "./i18n"
 import { documentTitle, resolveExportTheme } from "./exportPolicy"
+import type { UserSettings } from "./settings"
+import { exportTypographyCss } from "./exportTypography"
 import { baseName } from "./workspace"
 
 export interface ExportRenderOptions {
@@ -14,6 +16,9 @@ export interface ExportRenderOptions {
   sourcePath?: string | null
   /** Paper, margins and header/footer. Omitted calls use the shared default. */
   page?: PrintSetup
+  htmlLayout?: ExportRichHtmlOptions["standaloneLayout"]
+  typographySettings?: UserSettings
+  wordTypography?: WordTypography
 }
 
 const DEFAULT_RENDER_OPTIONS: ExportRenderOptions = { width: 800, scale: 2, theme: "light" }
@@ -61,6 +66,7 @@ export async function exportCurrent(
     else services.reportError(message)
     return
   }
+  const state = view.state
   exportInFlight = true
   const requestId = nextRequestId()
   const controller = new AbortController()
@@ -114,15 +120,25 @@ export async function exportCurrent(
       ? exportOptions(controller.signal)
       : exportOptions
     const exportTheme = resolveExportTheme(kind, renderOptions.theme)
+    const standaloneLayout = kind === "html" ? renderOptions.htmlLayout ?? "continuous" : undefined
+    const usePaper = kind === "pdf" || standaloneLayout === "paged"
     const page: PrintSetup = {
-      ...(renderOptions.page ?? DEFAULT_PRINT_SETUP),
+      ...(usePaper && renderOptions.page ? renderOptions.page : DEFAULT_PRINT_SETUP),
       headerTitle: renderOptions.page?.headerTitle || documentTitle(renderOptions.sourcePath),
     }
-    const html = await exportRichHtml(view.state, {
+    const typographyCss = renderOptions.typographySettings
+      ? await exportTypographyCss(renderOptions.typographySettings, services.getWordFontMetrics, controller.signal)
+      : resolvedOptions.typographyCss
+    controller.signal.throwIfAborted()
+    const html = await exportRichHtml(state, {
       ...resolvedOptions,
+      typographyCss,
+      screenOnly: kind === "png",
       customCss,
       theme: exportTheme,
       print: page,
+      standaloneLayout,
+      signal: controller.signal,
       fullWidth: kind !== "html",
       // Only the native PDF/PNG renderers need the readiness handshake; a
       // standalone .html file gets the no-script CSP instead.
@@ -152,12 +168,15 @@ export async function exportCurrent(
     }
     nativeStarted = true
     const previewFormat = kind === "pdf" ? "pdf" : "png"
+    // The native host needs an initial viewport even for vector printing.
+    // Keep that viewport stable when the user changes PNG capture settings.
+    const viewport = kind === "png" ? renderOptions : DEFAULT_RENDER_OPTIONS
     const warning = await services.exportPreview!(
       html,
       path,
       previewFormat,
-      renderOptions.scale,
-      renderOptions.width,
+      viewport.scale,
+      viewport.width,
       requestId,
       page,
     )

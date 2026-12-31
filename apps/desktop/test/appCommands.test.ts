@@ -65,7 +65,6 @@ function makeContext(opts: {
       theme: "light",
     }),
     showTransientStatus: noop,
-    updateCoordinatorRef: { current: null },
     pasteOptions: () => ({}) as ReturnType<AppCommandsContext["pasteOptions"]>,
     imageInsertOptions: () => ({}) as ReturnType<AppCommandsContext["imageInsertOptions"]>,
     documentScaleRegistry: { isReadOnly: () => false } as unknown as AppCommandsContext["documentScaleRegistry"],

@@ -4,6 +4,7 @@ import { resolve } from "node:path"
 import { describe, expect, it } from "vitest"
 import {
   ASSETS_DIR_NAME,
+  INTERFACE_ZOOM_STEPS,
   CONTENT_MAX_WIDTH,
   LARGE_DOC_LINES,
   LOG_FRONTEND_BUDGET_PER_SEC,
@@ -28,6 +29,7 @@ import {
   MARKDOWN_EXTENSIONS,
   MARKDOWN_FILE_EXTENSION,
   MAX_IMAGE_BYTES,
+  MAX_DOCX_BYTES,
   MAX_RECENTS,
   MAX_SEARCH_HITS,
   MAX_SNAPSHOTS_PER_FILE,
@@ -67,6 +69,7 @@ const SESSION_FLUSH_RS = readFileSync(resolve(process.cwd(), "src-tauri/src/sess
 const LOGGING_RS = readFileSync(resolve(process.cwd(), "src-tauri/src/logging.rs"), "utf8")
 const LOG_FIELDS_RS = readFileSync(resolve(process.cwd(), "src-tauri/src/logging/fields.rs"), "utf8")
 const EXPORT_RS = readFileSync(resolve(process.cwd(), "src-tauri/src/export.rs"), "utf8")
+const EXPORT_DOCX_RS = readFileSync(resolve(process.cwd(), "src-tauri/src/export_docx.rs"), "utf8")
 const EXPORT_HOST_RS = readFileSync(resolve(process.cwd(), "src-tauri/src/export_host.rs"), "utf8")
 const STYLES_CSS = readFileSync(resolve(process.cwd(), "src/styles.css"), "utf8")
   .replace(/\r\n/g, "\n")
@@ -95,6 +98,9 @@ function rustConstStringList(source: string, name: string): string[] {
 }
 
 describe("cross-layer constants (TS ↔ Rust)", () => {
+  it("DOCX byte limits match the opaque native export writer", () => {
+    expect(MAX_DOCX_BYTES).toBe(rustConstNumber(EXPORT_DOCX_RS, "MAX_DOCX_BYTES"))
+  })
   it("export width limits match export.rs", () => {
     expect(EXPORT_WIDTH_MIN).toBe(rustConstNumber(EXPORT_RS, "EXPORT_MIN_WIDTH_CSS"))
     expect(EXPORT_WIDTH_MAX).toBe(rustConstNumber(EXPORT_RS, "EXPORT_MAX_WIDTH_CSS"))
@@ -308,8 +314,8 @@ describe("user-facing URLs", () => {
     expect(TROUBLESHOOTING_URL.endsWith("/docs/guides/troubleshooting.md")).toBe(true)
   })
 
-  it("keeps the native macOS About panel on the same project URL", () => {
-    expect(MENU_RS).toContain(`const PROJECT_URL: &str = "${PROJECT_URL}";`)
+  it("uses the shared About surface from the macOS menu", () => {
+    expect(MENU_RS).toContain('item(app, "about", l.about, None)')
   })
 
   it("keeps the About dialog icon identical to the bundle icon", () => {
@@ -371,19 +377,28 @@ describe("print contract (engine ↔ export_page.rs)", () => {
     expect(RULES).toContain(".page-break,.pagebreak{break-after:page")
   })
 
-  it("points Rust at the same JSON, CSS, and @page template", () => {
+  it("points Rust at the same JSON, CSS, and @page template", async () => {
+    const { renderPrintCss, DEFAULT_PRINT_SETUP } = await import("@omd/engine")
     expect(CONTRACT.defaultHeadingBreak).toBe("none")
     expect(EXPORT_PAGE_RS).toContain("printContract.json")
     expect(EXPORT_PAGE_RS).toContain("printRules.css")
     expect(EXPORT_PAGE_RS).toContain(
       "@page{{size:{}mm {}mm;margin:{}mm {}mm {}mm {}mm}}",
     )
-    expect(EXPORT_PAGE_RS).toContain(
-      "@media print{body>h1:not(:first-child){break-before:page;page-break-before:always}}",
-    )
-    expect(PRINT_SETUP_TS).toContain(
-      "@media print{body>h1:not(:first-child){break-before:page;page-break-before:always}}",
-    )
+    for (const [headingPageBreak, selector] of [
+      ["h1", "body>h1:not(:first-child)"],
+      ["h1-h2", "body>h1:not(:first-child),body>h2:not(:first-child)"],
+    ] as const) {
+      const rule = `@media print{${selector}{break-before:page;page-break-before:always}}`
+      expect(EXPORT_PAGE_RS).toContain(rule)
+      expect(renderPrintCss({ ...DEFAULT_PRINT_SETUP, headingPageBreak })).toContain(rule)
+    }
     expect(PRINT_SETUP_TS).toContain('PAGE_BREAK_HTML = \'<div class="page-break"></div>\'')
   })
+})
+
+it("offers exactly the zoom steps accepted by the native editor window", () => {
+  const rust = readFileSync(resolve(process.cwd(), "src-tauri/src/interface_zoom.rs"), "utf8")
+  const values = rust.match(/const ZOOM_STEPS: .*?= \[([^\]]+)\]/)?.[1]
+  expect(values?.split(",").map(Number)).toEqual(INTERFACE_ZOOM_STEPS)
 })

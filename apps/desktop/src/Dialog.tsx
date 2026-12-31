@@ -11,7 +11,7 @@ import { useEffect, useRef, type ReactNode, type RefObject } from "react"
  * - **Tab trap:** Tab / Shift+Tab cycle inside the dialog. Rows rendered with
  *   `tabindex="-1"` (palette options) are skipped, so the trap never walks 200
  *   command rows.
- * - **Background inertness:** the shell regions (`.topbar`, `.workspace-body`)
+ * - **Background inertness:** the shell regions (`.topbar`, `.workspace-body`, `.statusbar`)
  *   become `inert` while any dialog is open, so pointer and screen-reader
  *   navigation cannot reach the document behind the overlay.
  */
@@ -41,7 +41,7 @@ const FOCUSABLE_SELECTOR = [
 ].join(", ")
 
 /** Shell regions that must stop accepting input while a modal is open. */
-const MODAL_BACKGROUND_SELECTOR = ".workspace-body, .topbar"
+const MODAL_BACKGROUND_SELECTOR = ".workspace-body, .topbar, .statusbar"
 /** Marks the `inert` attribute we added, so foreign ones are never cleared. */
 const MODAL_INERT_MARKER = "data-modal-inert"
 /** Chrome/WebKit keyCode reported for keys that commit an IME composition. */

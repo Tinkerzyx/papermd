@@ -24,6 +24,9 @@ export interface WindowShortcut {
 }
 
 export const WINDOW_SHORTCUTS: readonly WindowShortcut[] = [
+  { id: "zoom-in", binding: "Mod+=", key: "=" },
+  { id: "zoom-out", binding: "Mod+-", key: "-" },
+  { id: "zoom-reset", binding: "Mod+0", key: "0" },
   { id: "preferences", binding: "Mod+,", key: "," },
   { id: "sidebar", binding: "Mod+\\", key: "\\" },
   { id: "outline", binding: "Mod+Shift+o", key: "O", shift: true },
@@ -73,6 +76,11 @@ export function matchesWindowShortcut(
   binding: WindowShortcut,
   event: KeyboardEvent,
 ): boolean {
+  if (binding.id.startsWith("zoom-")) {
+    if (event.altKey || !(event.metaKey || event.ctrlKey)) return false
+    // Shift+= and a keypad plus both produce "+". Other keys need no Shift.
+    if (binding.id === "zoom-in") return event.key === "+" || event.key === binding.key
+  }
   return (
     event.key.toLowerCase() === binding.key.toLowerCase()
     && event.shiftKey === (binding.shift === true)

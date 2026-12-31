@@ -19,6 +19,7 @@
 - **Rendered widget text is not a CodeMirror selection** — native code/table drags can copy an old caret; map gestures to source offsets and tint covered blocks behind their glyphs.
 - **Tests may need to force the syntax tree** — use `makeState`; for large docs mount a temp view + `forceParsing`; compare incremental against `buildLiveDecorations` on the same state.
 - **Block widget geometry can desync CM's heightmap** — async widgets need a sync placeholder plus a field refresh; no vertical margins on block DOM; identity before `eq()`; opaque replaces quantize `posAtCoords`.
+- **A block caption inside an inline image wrapper creates a phantom row** — keep the figure wrapper an aligned inline-block; preserve CM caret buffers and reveal the image with its attached label as one source unit (`e2e/figure-caption-layout.spec.ts`).
 - **Block widgets must declare `estimatedHeight`** — CM estimates unknown-height blocks at one line, over-drawing the viewport on scroll (table-doc jank); estimates live in `widgetHeights.ts` with a test + bench guard.
 - **Incremental spec mapping must mirror `RangeSet.map`'s collapse rule** — a collapsed `mark:`/`replace:` spec must be dropped, or `deco.size !== specs.length` forever and the next rebuild throws; only `line:` decorations survive zero length.
 - **The document end needs an inclusive dirty boundary** — `expandRange`'s half-open `endLine.to + 1` is clamped to `doc.length`, so without `ranges.ts::docEndOwned` a zero-length spec at the very end (a collapsed closing fence whose lines were deleted) never enters a removal range and survives every rebuild.
@@ -31,7 +32,7 @@
 - **Underscore emphasis next to CJK is not CommonMark** — `parse/cjkUnderscore.ts` exists for a reason; do not remove it to "simplify".
 - **Horizontal rules are block widgets when unselected** — keep `HorizontalRule` in `SELECTION_BLOCKS`.
 - **Table cells are a single-line Markdown mini-document** — only `parse/cell.ts` parses cells; never a second inline parser; Live Preview uses the three-state model (rendered / in-cell `TableEditSession` via `tableCellEdit.ts` / explicit `</>` source), and cell clicks open a cell session rather than flipping to raw source.
-- **Table edits are Lezer-range-based, validated at dispatch** — no whole-table serialize/parse revival; rendered-toolbar targets come from hover and must pass `applyTableToolAt`'s live-doc check; no in-cell `<input>` overlay may return; real-`EditorView` tests are mandatory.
+- **Table edits are Lezer-range-based, validated at dispatch** — no whole-table serialize/parse revival; the edited cell takes priority over hover and must pass `applyTableToolAt`'s live-doc check; no in-cell `<input>` overlay may return; real-`EditorView` tests are mandatory.
 - **A focused table must skip its subtree** — after emitting `line:omd-table-src*` the `Table` branch must `return true`, or `inlineRules` folds `**` inside cells and source mode renders "half a preview".
 - **Table Tab must not fall through to indentation when the tree is unresolved** — 树未覆盖光标时 `tableAt` 返回 null，放行 Tab 会让 `indentMore` 把空白写进表格行首；按行首形状吞键，Enter 不套这条兜底。
 - **Table Enter exits on the final row; only Tab appends** — 末行 Enter 复用 `exitTableSpec`（否则每按一次多一行）；返回 null 会写原始换行把表拆开，返回「什么都不做」才安全。
@@ -63,6 +64,8 @@
 - **Wrap commands must keep the caret inside** — a collapsed caret at a word or paragraph end needs an explicit post-wrap selection before the closing marker/fence. Right-biased mapping puts it after the closing insertion, so the next shortcut stacks another wrapper instead of toggling it off.
 - **The complete-tree trap** — production code must never `forceParsing`/`ensureSyntaxTree` to `doc.length` (`crossLayerNoFullTree.test.ts` guards it).
 - **Decorations are seeded and windowed** — never assume a decoration exists outside the viewport window; `drainPendingLiveBuild` is test-only.
+- **Compact gaps need semantic input rows** — folding alone strands carets during background parsing, and typing into a table separator can become another row. See `gotchas-engine.md` and `test/compactMode.test.ts`; browser geometry and clipboard checks live in `e2e/compact-mode.spec.ts`.
+- **Distant jumps can precede spacing measurement** — direct StateField spacing classes plus a cancellable, bounded layout-scroll intent keep the requested paragraph visible as parsing and height estimates settle (`navigation/layoutScroll.ts`, desktop `e2e/element-spacing.spec.ts`).
 - **Multi-line link constructs leave a dangling empty preview row** — cosmetic, accepted.
 - **Link/Image/cell semantics are one shared projection** — `semantic/{link,image,inlineText}.ts` is the only node interpretation; Preview, sync export, rich export, and `parseCell` must consume it, never re-derive a destination/alt from `getChild("URL")`.
 - **Reference definitions are one incremental index** — `referenceIndexExtension` sits outside the live/source compartment; never rescan the document per new `Tree`, and never call `snapshotReferenceContext` from an update path.
@@ -127,7 +130,7 @@
 - **`manualChunks` must match resolved ids** — `shiki/langs/*` resolves to `shiki/dist/langs/*`; a specifier-based pattern misses it and collapses every grammar into one 3.4 MB chunk. See [gotchas-desktop](./gotchas-desktop.md).
 - **Stock `drawSelection` extends line ends to the content edge** — the vendored `tightSelection.ts` is the only selection layer; re-diff it on every `@codemirror/view` bump (guard test enforces).
 - **`highlightActiveLine` paints nothing but is load-bearing** — focus mode needs the class; overrides need more classes than the base theme (it is injected later); `.omd-codeblock.cm-activeLine` must repaint.
-- **`contentRect` is the border box** — `.cm-content` padding (16/24) breaks borrowed geometry formulas; `documentTop` excludes padding; `defaultLineHeight` is a default, not a row pitch.
+- **`contentRect` is the border box** — `.cm-content` padding (16/24) breaks borrowed geometry formulas; `documentTop` excludes padding; `defaultLineHeight` is a default, not a row pitch; exclude paragraph padding from selection row counts.
 - **Selection colors are driven by `--omd-selection-bg`** — CM's dark flag is never set; the token stays translucent on purpose.
 - **Font family names must be quoted** — route through `cssFamily`; presets pass through unchanged.
 - **`html[data-theme]` only restyles the webview** — native chrome needs `color-scheme` plus `set_window_theme`, applied pre-paint from Rust; the frontend must not push before settings load.
@@ -163,6 +166,7 @@
 - **Rust `line_count` must match CM's DefaultSplit** — lone `\r` is a separator too (`count_line_separators`).
 - **Tauri plugin commands are wire contracts** — prefer official JS bindings; never fire-and-forget a plugin invoke.
 - **macOS font enumeration must use CoreText** — NSFontManager is main-thread-confined; the enumeration body runs under `spawn_blocking`.
+- **A CoreText font constructor may silently substitute Helvetica** — verify descriptor identity before using metrics; Office-bundled and system-resolved same-named faces can differ.
 - **Capability `windows` is label-matched with glob support** — a new window label not covered by any pattern (e.g. `editor-*`) fails every invoke at runtime while TS tests stay green.
 - **Menu events carry no window identity** — route through the registry MRU (`menu.rs` `focused_label`); zero windows means the command is dropped.
 - **FlushGate rounds are counting** — one global deadline over the target set; `ack` carries the calling window label and non-target acks are ignored; empty targets complete immediately.

@@ -44,6 +44,9 @@ updates:
           - version-update:semver-major
       # Intentionally pinned to 16.0.0; see test/setup.ts and gotchas-engine.md.
       - dependency-name: "happy-dom"
+      # Word OOXML and its archive fixtures are upgraded with export compatibility checks.
+      - dependency-name: "docx"
+      - dependency-name: "jszip"
       # Wire-coupled with Rust tauri* crates; upgrade JS + Rust pairs manually.
       - dependency-name: "@tauri-apps/*"
 

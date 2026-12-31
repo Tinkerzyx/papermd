@@ -322,7 +322,16 @@ pub fn render_print_css(setup: &PageSetup) -> String {
     let rules = PRINT_RULES.trim_end_matches(['\r', '\n']);
     let backgrounds = background_css(setup.print_backgrounds);
     let heading_break = heading_break_css(setup.heading_page_break);
-    format!("{page}{rules}{backgrounds}{heading_break}")
+    // WKWebView fits a print layout to the native content rectangle. Give
+    // WebKit its real width in CSS units, including on versions that otherwise
+    // lay out fewer CSS pixels per physical inch. Keep screen capture unchanged.
+    let content_width = if cfg!(target_os = "macos") {
+        let mm = format_tenth_mm(width - setup.margin_left - setup.margin_right);
+        format!("@media print{{html{{min-width:{mm}mm}}}}")
+    } else {
+        String::new()
+    };
+    format!("{page}{rules}{backgrounds}{heading_break}{content_width}")
 }
 
 pub fn native_page(setup: &PageSetup) -> NativePage {
@@ -392,6 +401,17 @@ mod tests {
         assert!(css.starts_with("@page{size:210mm 297mm;margin:16mm 16mm 16mm 16mm}"));
         assert!(css.contains(".page-break,.pagebreak{break-after:page"));
         assert!(!css.contains("88vh"));
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn webkit_print_layout_uses_the_oriented_content_width() {
+        let mut setup = PageSetup::contract_default();
+        assert!(render_print_css(&setup).contains("@media print{html{min-width:178mm}}"));
+        setup.orientation = Orientation::Landscape;
+        setup.margin_left = 111;
+        setup.margin_right = 204;
+        assert!(render_print_css(&setup).contains("@media print{html{min-width:265.5mm}}"));
     }
 
     #[test]

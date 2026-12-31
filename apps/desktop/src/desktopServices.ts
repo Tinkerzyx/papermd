@@ -1,9 +1,11 @@
+// Modified for PaperMd from oh-my-md (Apache-2.0). See NOTICE.
 import { Channel, invoke } from "@tauri-apps/api/core"
 import { listen } from "@tauri-apps/api/event"
 import { getCurrentWindow } from "@tauri-apps/api/window"
 import { toast } from "react-toastify"
 import type { Text } from "@codemirror/state"
 import { exportSaveOptions } from "./exportPath"
+import { parseWordFontMetrics, type ResolveWordFonts } from './wordFontMetrics'
 import { notifyExportProgress } from "./exportProgressToast"
 import { parseRecents } from "./recents"
 import {
@@ -186,6 +188,7 @@ export interface ExportWarning {
   code: string
   detail?: string | null
 }
+export interface DocxExportTarget { readonly targetId: string; readonly fileName: string }
 
 export interface DesktopServices {
   pickOpenPath: () => Promise<string | null>
@@ -205,6 +208,8 @@ export interface DesktopServices {
     page: PrintSetup,
   ) => Promise<ExportWarning | null>
   pickCssPath?: () => Promise<string | null>
+  pickDocxExportTarget?: (defaultPath: string) => Promise<DocxExportTarget | null>
+  writeDocxExport?: (targetId: string, docxBase64: string) => Promise<void>
   readDocument: (path: string) => Promise<DiskSnapshot>
   readDocumentVersion: (path: string) => Promise<ExpectedDocumentVersion>
   statDocument?: (path: string) => Promise<DocumentStat>
@@ -247,6 +252,7 @@ export interface DesktopServices {
   /** Frontend log transport (Task 6): one batched IPC call per flush. */
   logRecords?: (records: LogRecord[]) => Promise<void>
   setMenuLocale?: (locale: string) => Promise<void>
+  setInterfaceZoom?: (zoomPercent: number) => Promise<void>
   setWindowTheme?: (theme: "light" | "dark" | null) => Promise<void>
   quitApp?: () => Promise<void>
   /** Restart to apply a startup-only setting (currently: logging opt-in). */
@@ -286,6 +292,7 @@ export interface DesktopServices {
   saveSettings?: (settings: UserSettings) => Promise<boolean>
   /** null when font enumeration fails or the runtime is not Tauri */
   listSystemFonts?: () => Promise<string[] | null>
+  getWordFontMetrics?: ResolveWordFonts
   getSessionState?: () => Promise<SavedSessionState | null>
   saveSessionState?: (state: SavedSessionState) => Promise<void>
   /** Quit-time flush: Rust prevents close/exit, emits the session-flush event, and waits for this ack. */
@@ -374,6 +381,8 @@ export const defaultServices: DesktopServices = {
     })
   },
   pickCssPath: () => invoke<string | null>("pick_custom_css", { filterLabel: t("dialog.filter.files") }),
+  pickDocxExportTarget: defaultPath => invoke<DocxExportTarget | null>("pick_docx_export_target", { defaultPath }),
+  writeDocxExport: async (targetId, docxBase64) => { await invoke("write_docx_export", { targetId, docxBase64 }) },
   readDocument: path => invokeDocument<DiskSnapshot>("read_document", { path }),
   readDocumentVersion: path =>
     invokeDocument<ExpectedDocumentVersion>("read_document_version", { path }),
@@ -479,7 +488,7 @@ export const defaultServices: DesktopServices = {
     if (!window.confirm(t("confirm.exportDiagnostics"))) return
     const path = await invoke<string | null>("pick_export_path", {
       format: "zip",
-      defaultPath: "oh-my-md-diagnostics.zip",
+      defaultPath: "PaperMd-diagnostics.zip",
       filterLabel: t("dialog.filter.diagnostics"),
     })
     if (typeof path !== "string") return
@@ -502,6 +511,10 @@ export const defaultServices: DesktopServices = {
   },
   setMenuLocale: async locale => {
     await invoke("set_menu_locale", { locale })
+  },
+  setInterfaceZoom: async zoomPercent => {
+    const applied = await invoke<{ zoomPercent: number }>("set_interface_zoom", { zoomPercent })
+    if (applied.zoomPercent !== zoomPercent) throw new Error("Unexpected zoom acknowledgement")
   },
   setWindowTheme: async theme => {
     await invoke("set_window_theme", { theme })
@@ -579,6 +592,7 @@ export const defaultServices: DesktopServices = {
       return null
     }
   },
+  getWordFontMetrics: async families => parseWordFontMetrics(await invoke<unknown>('get_word_font_metrics', { families }), families),
   getSessionState: async () => {
     try {
       const json = await invoke<string>("get_session_state")

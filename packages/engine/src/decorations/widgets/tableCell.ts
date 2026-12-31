@@ -1,3 +1,4 @@
+import { bindMathElement, bindEquationReference } from "../../math/dom"
 import { parseCell, type CellNode, type CellParseOptions } from "../../parse/cell"
 import type { TableCellData, TableData } from "../../tables/model"
 
@@ -24,10 +25,24 @@ function renderCellNode(parent: HTMLElement, node: CellNode, resolveSrc?: Resolv
       parent.appendChild(el)
       return
     }
+    case "equation-ref": {
+      const el = document.createElement("a")
+      parent.appendChild(el)
+      bindEquationReference(el, node.text)
+      return
+    }
+    case "review-addition": {
+      const span = document.createElement("span")
+      span.className = "omd-review-addition"
+      for (const child of node.children) renderCellNode(span, child, resolveSrc)
+      parent.appendChild(span)
+      break
+    }
     case "math": {
-      const el = document.createElement("code")
+      const el = document.createElement("span")
       el.className = "omd-cell-math"
       el.textContent = node.text
+      void bindMathElement(el, node.text, false)
       parent.appendChild(el)
       return
     }

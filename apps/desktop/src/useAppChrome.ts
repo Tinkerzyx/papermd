@@ -6,8 +6,8 @@
  * Keeping it in one place is what lets the composition root read as wiring
  * instead of forty `useState` lines.
  */
-import { useRef, useState, type Dispatch, type SetStateAction } from "react"
-import type { AutoPairOptions } from "@omd/engine"
+import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react"
+import { compactModeEnabled, setCompactMode, setTableAlignmentLocked, tableAlignmentLocked, type AutoPairOptions } from "@omd/engine"
 import type { DesktopServices } from "./desktopServices"
 import type { EditorRegistry } from "./editorRegistry"
 import type { LargeDocNotice } from "./editorScalePolicy"
@@ -109,6 +109,24 @@ export function useAppChrome(input: {
   const [settings, setSettings] = useState<UserSettings>(DEFAULT_SETTINGS)
   const settingsRef = useRef<UserSettings>(settings)
   const settingsSaveRef = useRef<Promise<boolean>>(Promise.resolve(true))
+  useEffect(() => {
+    forEachLiveView(registry, view => {
+      if (compactModeEnabled(view.state) !== settings.compactMode) {
+        view.dispatch({ effects: setCompactMode(settings.compactMode) })
+      }
+    })
+  }, [registry, settings.compactMode])
+  useEffect(() => {
+    forEachLiveView(registry, view => view.requestMeasure())
+  }, [registry, settings.elementSpacingPt, settings.fontSizePt, settings.paragraphAlignment, settings.paragraphLineSpacing, settings.headingTypography, settings.objectTypography])
+  const alignmentLocked = settings.objectTypography.tableText.paragraphAlignment !== null
+  useEffect(() => {
+    forEachLiveView(registry, view => {
+      if (tableAlignmentLocked(view.state) !== alignmentLocked) {
+        view.dispatch({ effects: setTableAlignmentLocked(alignmentLocked) })
+      }
+    })
+  }, [registry, alignmentLocked])
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [aboutOpen, setAboutOpen] = useState(false)
   const [theme, setTheme] = useState<AppTheme>("light")

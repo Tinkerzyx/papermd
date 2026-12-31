@@ -157,7 +157,7 @@ describe("UpdateBanner", () => {
       bytesPerSecond: 2 * 1024 * 1024,
       etaSeconds: 8,
     })
-    expect(screen.getByRole("status").textContent).toContain("Downloading oh-my-md 0.1.1")
+    expect(screen.getByRole("status").textContent).toContain("Downloading PaperMd 0.1.1")
     const bar = screen.getByRole("progressbar")
     expect(bar.getAttribute("aria-valuenow")).toBe("50")
     expect(bar.getAttribute("aria-valuemin")).toBe("0")
@@ -258,7 +258,7 @@ describe("UpdateBanner", () => {
 
   it("renders the installing state with a spinner and Hide action", () => {
     const props = renderBanner({ kind: "installing", update: UPDATE })
-    expect(screen.getByRole("status").textContent).toContain("Installing oh-my-md 0.1.1")
+    expect(screen.getByRole("status").textContent).toContain("Installing PaperMd 0.1.1")
     expect(document.querySelector(".update-banner-spinner")).toBeTruthy()
     fireEvent.click(screen.getByRole("button", { name: "Hide" }))
     expect(props.onHide).toHaveBeenCalled()

@@ -16,7 +16,8 @@
 - **Single model extractor (`model.ts::tableDataFromNode`):** Produces `TableData` with table-relative offsets (`lineFrom`/`lineTo` include quote/list prefixes). Empty source slots are zero-length `TableCellData`; missing ragged tail cells are `null` (rendered with `.omd-table-cell-missing` / `aria-disabled="true"`).
 - **Byte-minimal range edits (`edit.ts`, `tools.ts`):** `replaceTableCell`, `insertTableRow`, `insertTableColumn`, `insertTableColumnBefore`, `deleteTableRow`, `deleteTableColumn`, `deleteTable`, and `setTableColumnAlignment` return pure table-relative `TableSourceChange[]` ranges — never re-serialize the whole table string.
 - **Single dispatch gate (`sourceToolbar.ts::applyTableToolAt`):** Validates `(from, source)` against the live document and checks `view.state.readOnly` before dispatching (`delete-table` collapses one adjacent blank-line separator via `tableDeleteRange`). Row indices are **0-based** on both sides (`0` = header, `1` = first data row).
-- **Widget toolbar (`widgets/table.ts`):** Rendered toolbar target comes from `mouseover` on real `td`/`th` or an active cell session (`setTargetCell`). Buttons stay `disabled` until `hasRowCol()`, with `insert-row-above` and `delete-row` disabled on the header row. Never store a cross-view pending-action queue.
+- **Widget toolbar (`widgets/table.ts`):** An active cell owns the toolbar target through `setTargetCell`. Ignore `mouseover` on that table until the session closes, then allow hover on real cells. Preview the target on button hover, including after keyboard navigation. Buttons stay `disabled` until `hasRowCol()`, with `insert-row-above` and `delete-row` disabled on the header row. Never store a cross-view pending-action queue.
+- **Alignment policy (`alignment.ts`):** A global alignment locks only the alignment actions in both toolbars and at `applyTableToolAt`. Preserve source markers and restore them on unlock. Cover both modes in `apps/desktop/e2e/object-typography.spec.ts`.
 
 ## `TableWidget` Instance Rotation & In-Place `updateDOM`
 
@@ -36,3 +37,11 @@
 
 - Read [decorations](../decorations/AGENTS.md) for widget lifecycle, [parsing](../parse/AGENTS.md) for `parseCell`, and [formatting](../format/AGENTS.md) for table keymaps when those consumers change.
 - Follow [engine verification](../../AGENTS.md#testing). Cover byte preservation outside edit ranges, stale/read-only rejection, source/rendered transitions, and shared cell semantics in HTML export.
+
+## Table Index
+
+- `indexModel.ts` owns adjacent caption association, document-order numbering, unique projection anchors and reference reading. It runs over the same incremental tree as the math worker; do not add a desktop parser or a per-keystroke full-document scan.
+- `indexView.ts` projects viewport captions, exposes current table metadata and validates directory navigation. Pending revisions must not navigate with stale positions. Map caption decorations across input changes until fresh metadata arrives.
+- Explicit labels remain in source; generated IDs are projection-only. Duplicate labels warn and do not resolve references. Test `test/tableIndex.test.ts` plus desktop `e2e/table-index.spec.ts` when changing this contract.
+
+- `numbering.ts` reads YAML from the existing FrontMatter node and owns chapter counters and caption-template affixes. Heading `number` attributes override written numeric prefixes; lower-level headings outside `chaptersDepth` never reset table counters. Keep numbering and reference labels shared by preview, directory and export. Caption inline formatting follows the same Markdown semantics as body text in preview and export; never suppress authored highlight marks by caption-specific CSS or remove source markers.

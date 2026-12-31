@@ -147,14 +147,13 @@ export function sanitizePrintSetup(input: Partial<PrintSetup> | null | undefined
   }
 }
 
+export function pageBreakLevels(mode: HeadingPageBreak): readonly number[] {
+  return mode === "h1" ? [1] : mode === "h1-h2" ? [1, 2] : []
+}
+
 function headingBreakCss(mode: HeadingPageBreak): string {
-  if (mode === "h1") {
-    return "@media print{body>h1:not(:first-child){break-before:page;page-break-before:always}}"
-  }
-  if (mode === "h1-h2") {
-    return "@media print{body>h1:not(:first-child),body>h2:not(:first-child){break-before:page;page-break-before:always}}"
-  }
-  return ""
+  const selector = pageBreakLevels(mode).map(level => `body>h${level}:not(:first-child)`).join(",")
+  return selector ? `@media print{${selector}{break-before:page;page-break-before:always}}` : ""
 }
 
 function backgroundCss(printBackgrounds: boolean): string {

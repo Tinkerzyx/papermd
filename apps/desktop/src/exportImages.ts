@@ -71,7 +71,7 @@ function isAbsoluteLocalPath(src: string): boolean {
   return /^[A-Za-z]:[\\/]/.test(src) || src.startsWith("/") || src.startsWith("\\\\")
 }
 
-function blobToDataUrl(blob: Blob, src: string): Promise<string> {
+export function blobToDataUrl(blob: Blob, src: string): Promise<string> {
   // ES2020 lib: Promise.withResolvers is not available in this compile target.
   return new Promise((resolve, reject) => {
     const reader = new FileReader()
@@ -123,6 +123,7 @@ export function makeExportImageResolver(
       try {
         const response = await fetch(convertFileSrc(absolute), {
           signal: controller.signal,
+          cache: "no-store",
         })
         if (!response.ok) throw new ExportImageError("read-failed", src)
         blob = await response.blob()

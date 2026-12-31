@@ -73,6 +73,7 @@ describe("Tauri frontend security configuration", () => {
     // Production loads from tauri://localhost; the Vite dev server talks over
     // the same IPC channel, so no websocket source belongs in the shipped CSP.
     expect(csp).toContain("connect-src ipc: http://ipc.localhost")
+    expect(csp).toContain("connect-src ipc: http://ipc.localhost asset: http://asset.localhost;")
     expect(csp).not.toContain("ws:")
     // Remote content must not be able to re-interpret the document.
     for (const directive of [
@@ -85,25 +86,15 @@ describe("Tauri frontend security configuration", () => {
     }
   })
 
-  it("configures the exact HTTPS Pages stable endpoint and shipped public key", () => {
+  it("ships without a release channel, updater trust key or updater plugin", () => {
     const config = readJson("../src-tauri/tauri.conf.json") as {
       bundle: { createUpdaterArtifacts?: boolean }
-      plugins?: { updater?: { endpoints?: string[]; pubkey?: string } }
+      plugins?: { updater?: unknown }
     }
-
-    expect(config.bundle.createUpdaterArtifacts).toBe(true)
-    expect(config.plugins?.updater?.endpoints).toEqual([
-      "https://zuixi.github.io/oh-my-md/updates/stable/latest.json",
-    ])
-    expect(config.plugins?.updater?.pubkey).toBe(
-      "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEUxNEIyRDIyNUExRTY5QgpSV1NiNXFFbDBySVVEaWFnYi9SWU1nWW1Wb2V5U3VMd2FscnQvQ0ZmU2wyQkVPMHhFWjE1ZVluTwo=",
-    )
-  })
-
-  it("registers the official updater and process plugins", () => {
+    expect(config.bundle.createUpdaterArtifacts).toBe(false)
+    expect(config.plugins?.updater).toBeUndefined()
     const libRs = readFileSync(resolve(process.cwd(), "src-tauri/src/lib.rs"), "utf8")
-
-    expect(libRs).toContain(".plugin(tauri_plugin_updater::Builder::new().build())")
+    expect(libRs).not.toContain(".plugin(tauri_plugin_updater::Builder")
     expect(libRs).toContain(".plugin(tauri_plugin_process::init())")
   })
 
@@ -148,7 +139,7 @@ describe("Tauri frontend security configuration", () => {
     expect(updater.dangerousAcceptInvalidCerts).toBeUndefined()
     expect(updater.dangerousAcceptInvalidHostnames).toBeUndefined()
     expect(updater.allowDowngrades).toBeUndefined()
-    expect(updater.endpoints !== undefined && updater.endpoints.length > 0).toBe(true)
+    expect(updater.endpoints).toBeUndefined()
     for (const endpoint of updater.endpoints ?? []) {
       expect(endpoint.startsWith("https://")).toBe(true)
     }
@@ -173,9 +164,9 @@ describe("Tauri frontend security configuration", () => {
       bundle: { publisher?: string; category?: string; shortDescription?: string }
     }
 
-    expect(config.bundle.publisher).toBe("oh-my-md Contributors")
+    expect(config.bundle.publisher).toBe("PaperMd")
     expect(config.bundle.category).toBe("DeveloperTool")
-    expect(config.bundle.shortDescription).toBe("Fast, source-faithful Markdown editor")
+    expect(config.bundle.shortDescription).toContain("derived from oh-my-md")
   })
 })
 

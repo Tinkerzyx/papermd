@@ -1,11 +1,13 @@
+// Modified for PaperMd from oh-my-md (Apache-2.0). See NOTICE.
 import { redo, selectAll, undo } from "@codemirror/commands"
 import { EditorView } from "@codemirror/view"
 import {
   applyToggle,
 } from "@omd/engine"
-import type { Dispatch, RefObject, SetStateAction } from "react"
+import type { Dispatch, SetStateAction } from "react"
 import { exportDiagnostics, openLogFolder } from "./appDiagnosticsActions"
 import { exportCurrent, loadCustomCss, type ExportRenderOptions } from "./appExportActions"
+import { exportWord } from "./wordExport"
 import { documentTitle } from "./exportPolicy"
 import { pastePlainText } from "./pastePlainText"
 import { pasteViewDestroyed } from "./pasteBookmark"
@@ -19,7 +21,6 @@ import type { DocumentOpen } from "./documentOpen"
 import type { DocumentSaveAppBridge } from "./documentSaveAppBridge"
 import type { DocumentScaleRegistry } from "./documentScaleRegistry"
 import { errorMessage, type DesktopServices } from "./desktopServices"
-import type { UpdateCoordinator } from "./updateCoordinator"
 import type { FindReplaceHandle } from "./useFindReplace"
 import type { WorkspaceSearchState } from "./useWorkspaceSearch"
 import type { AppCommand } from "./commands"
@@ -57,7 +58,7 @@ export interface AppCommandsContext {
   readonly customCss: string
   readonly exportOptions: () => ExportRenderOptions
   readonly showTransientStatus: (message: string) => void
-  readonly updateCoordinatorRef: RefObject<UpdateCoordinator | null>
+  readonly onCheckForUpdates?: () => void
   readonly pasteOptions: (tabId: number, documentId: number) => ClipboardPasteOptions
   readonly imageInsertOptions: (tabId: number, documentId: number) => ImagePasteOptions
   readonly documentScaleRegistry: DocumentScaleRegistry
@@ -72,7 +73,7 @@ export function buildAppCommands(ctx: AppCommandsContext): AppCommand[] {
     requestCloseTab, clearRecents, openVersionHistory,
     setTheme, setCustomCss, setFocusMode, setSettingsOpen, setSidebarOpen,
     setOutlineOpen, setTypewriter, setAboutOpen,
-    customCss, exportOptions, showTransientStatus, updateCoordinatorRef,
+    customCss, exportOptions, showTransientStatus,
     pasteOptions, imageInsertOptions, documentScaleRegistry,
   } = ctx
 
@@ -202,7 +203,7 @@ export function buildAppCommands(ctx: AppCommandsContext): AppCommand[] {
       findReplace.setReplaceOpen(false)
     } },
     { id: "search", label: t("cmd.label.search"), shortcut: shortcutFor("search"), run: () => search.setOpen(true) },
-    ...(["html", "pdf", "png"] as const).map(kind => ({
+    ...(["html", "pdf", "png", "docx"] as const).map(kind => ({
       id: kind === "png" ? "export-image" : `export-${kind}`,
       label: t(kind === "png" ? "cmd.label.export-image" : `cmd.label.export-${kind}`),
       run: () => {
@@ -216,6 +217,11 @@ export function buildAppCommands(ctx: AppCommandsContext): AppCommand[] {
             ? { ...base.page, headerTitle: documentTitle(docPath) }
             : base.page,
         }
+        if (kind === "docx") {
+          if (!base.wordTypography || !renderOptions.page) { services.reportError(t("export.word.missingStyle")); return }
+          void exportWord(services, getView(), docPath, base.wordTypography, renderOptions.page)
+          return
+        }
         void exportCurrent(
           services,
           getView(),
@@ -228,11 +234,13 @@ export function buildAppCommands(ctx: AppCommandsContext): AppCommand[] {
       },
     })),
     { id: "clear-recents", label: t("cmd.label.clear-recents"), run: clearRecents },
-    { id: "check-updates", label: t("cmd.label.check-updates"), run: () => { void updateCoordinatorRef.current?.check("manual") } },
     { id: "export-diagnostics", label: t("cmd.label.export-diagnostics"), run: () => void exportDiagnostics(services) },
     { id: "open-log-folder", label: t("cmd.label.open-log-folder"), run: () => void openLogFolder(services) },
     { id: "history", label: t("cmd.label.history"), run: () => void openVersionHistory() },
     { id: "quit", label: t("cmd.label.quit"), run: () => void services.quitApp?.() },
+    ...(ctx.onCheckForUpdates ? [
+      { id: "check-updates", label: t("cmd.label.check-updates"), run: ctx.onCheckForUpdates },
+    ] : []),
     { id: "about", label: t("cmd.label.about"), run: () => setAboutOpen(true) },
   ]
 }

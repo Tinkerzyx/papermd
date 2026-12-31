@@ -31,9 +31,9 @@ import { tightSelection } from "./tightSelection"
 import { isMacOS } from "./platform"
 import { CONTENT_MAX_WIDTH } from "./constants"
 import { sameEditorStatus, type EditorStatus } from "./editorStatus"
-import { isWindowsPath } from "./workspace"
+import { makeImageResolver, nextImageLoadRevision } from "./imageResolver"
+export { makeImageResolver } from "./imageResolver"
 import { t } from "./i18n"
-import { convertFileSrc } from "@tauri-apps/api/core"
 
 /**
  * One editor update reported to the host, stamped with the identity the editor was built for.
@@ -78,6 +78,8 @@ export interface CreateEditorOptions {
   readOnly?: boolean
   /** Construct already in Source (no live decorations at create time). */
   defaultLivePreview?: boolean
+  compactMode?: boolean
+  tableAlignmentLocked?: boolean
   /** Notified when the live/source mode flips, so the host can mirror it. */
   onModeChange?: (isLive: boolean) => void
   /** Notified on every update with a lightweight cursor/mode snapshot. */
@@ -91,21 +93,6 @@ export interface CreateEditorOptions {
   mapDocumentIndexPosition?: (pos: number) => number | null
 }
 
-export function makeImageResolver(
-  getDocPath: () => string | null,
-  convert: (path: string) => string = convertFileSrc,
-) {
-  return (src: string) => {
-    if (/^(https?:|data:|asset:)/i.test(src)) return src
-    const docPath = getDocPath()
-    if (!docPath) return src
-    // Backslash is a separator only in Windows document paths; on POSIX it is
-    // a literal file-name character and rewriting it would pick the wrong dir.
-    const normalizedPath = isWindowsPath(docPath) ? docPath.replace(/\\/g, "/") : docPath
-    const dir = normalizedPath.slice(0, normalizedPath.lastIndexOf("/") + 1)
-    return convert(dir + src)
-  }
-}
 
 const markdownHrefHandler = Facet.define<(href: string) => void>()
 const externalHrefHandler = Facet.define<(href: string) => void>()
@@ -313,7 +300,8 @@ function createEditorState(
         onError: options.onError,
       }),
       editorExtensions({
-        resolveImageSrc: makeImageResolver(options.getDocPath),
+        renderElementSpacing: true,
+        resolveImageSrc: makeImageResolver(options.getDocPath, undefined, nextImageLoadRevision()),
         imageBrokenLabel: (src: string) => t("image.broken", { src }),
         mermaidLabels: () => ({
           empty: t("mermaid.empty"),
@@ -332,6 +320,8 @@ function createEditorState(
           ),
         }),
         defaultLivePreview: options.defaultLivePreview,
+        compactMode: options.compactMode,
+        tableAlignmentLocked: options.tableAlignmentLocked,
         autoPair: options.autoPair,
         performancePolicy: options.performancePolicy,
         experimentalTableDirectEdit: options.experimentalTableDirectEdit,
@@ -360,7 +350,7 @@ function createEditorState(
         }
       }),
       EditorView.theme({
-        "&": { height: "100%", fontSize: "15px" },
+        "&": { height: "100%", fontSize: "11.25pt" },
         "& > .cm-scroller": { overflow: "auto", lineHeight: "1.7" },
         "& > .cm-scroller > .cm-content": {
           padding: "16px 24px max(16px, 50vh)",

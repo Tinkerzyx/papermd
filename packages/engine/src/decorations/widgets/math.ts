@@ -15,9 +15,9 @@ import type { SyntaxNode } from "@lezer/common"
 import { BlockWidget, applyBlockEmbed } from "../blockWidget"
 import { MATH_BLOCK_ESTIMATE_PX } from "../widgetHeights"
 import { blockWidgetRange, registerBlockWidget, unregisterBlockWidget } from "../blockSelectionOverlay"
-import { withinRenderBudget } from "../renderBudget"
 import { mathEditorTexOf, mathTexOf, rebuildMathSrc } from "../../semantic/math"
-import { createMathHtmlCache } from "../../export/mathHtmlCache"
+import { bindMathElement } from "../../math/dom"
+import { cachedMathMarkup } from "../../math/renderer"
 
 export { mathEditorTexOf, mathTexOf, rebuildMathSrc }
 
@@ -77,7 +77,7 @@ function clickRatioOffset(
   event?: MouseEvent,
 ): number {
   if (!event || !container) return tex.length
-  const inner = container.querySelector(".katex-html, .katex")
+  const inner = container.querySelector("mjx-container")
   const innerRect = inner?.getBoundingClientRect()
   const rect = innerRect && innerRect.width > 0 ? innerRect : container.getBoundingClientRect()
   if (rect.width <= 0) return tex.length
@@ -152,43 +152,10 @@ function disconnectPopupResizeObserver(root: Element | null) {
   if (popup) popup.__omdMathResizeObs = undefined
 }
 
-// KaTeX stays a lazy chunk, but the resolved module and its HTML are session state: once
-// either is warm, toDOM projects markup directly (no placeholder flash, no reflow).
-const mathHtmlCache = createMathHtmlCache()
-let katexInstance: typeof import("katex")["default"] | null = null
-let katexLoadPromise: Promise<typeof import("katex")["default"]> | null = null
+const mathElementViews = new WeakMap<HTMLElement, EditorView>()
 
-function loadKatex(): Promise<typeof import("katex")["default"]> {
-  return katexInstance ? Promise.resolve(katexInstance) : katexLoadPromise ??= import("katex").then(
-    m => { katexInstance = m.default; return m.default },
-    err => { katexLoadPromise = null; throw err },   // transient chunk failure may retry
-  )
-}
-
-function cachedMathHtml(tex: string, displayMode: boolean, throwOnError: boolean): string | null {
-  const key = `${displayMode ? "B" : "I"}:${throwOnError ? "1" : "0"}:${tex}`
-  return mathHtmlCache.get(key) ?? null
-}
-
-/** Synchronous projection when KaTeX is warm; null = cold, the caller keeps its placeholder. */
-function renderMathHtmlSync(tex: string, displayMode: boolean, throwOnError: boolean): string | null {
-  const key = `${displayMode ? "B" : "I"}:${throwOnError ? "1" : "0"}:${tex}`
-  const cached = mathHtmlCache.get(key)
-  if (cached !== undefined) return cached
-  if (!katexInstance) return null
-  // Only successful renders are cached; a throw degrades to source at the caller.
-  const html = katexInstance.renderToString(tex, { displayMode, throwOnError })
-  mathHtmlCache.set(key, html)
-  return html
-}
-
-// Shared async path (cold start, live edits): writes through the same cache the sync path reads.
-async function renderMath(el: HTMLElement, tex: string, displayMode: boolean, isActive: () => boolean, throwOnError = true) {
-  await loadKatex()
-  const html = renderMathHtmlSync(tex, displayMode, throwOnError)
-  if (!isActive()) return
-  if (html === null) throw new Error("katex module did not resolve")
-  el.innerHTML = html
+function renderMath(el: HTMLElement, tex: string, displayMode: boolean, isActive: () => boolean) {
+  return bindMathElement(el, tex, displayMode, isActive, mathElementViews.get(el))
 }
 
 export class MathBlockWidget extends BlockWidget {
@@ -269,9 +236,9 @@ export class MathBlockWidget extends BlockWidget {
     host.__omdMathRaf = requestAnimationFrame(() => {
       host.__omdMathRaf = 0
       if (!this.isActive(body) || !body.isConnected) return
-      renderMath(body, tex, true, () => this.isActive(body) && body.isConnected, false)
+      renderMath(body, tex, true, () => this.isActive(body) && body.isConnected)
         .then(() => { if (this.isActive(body) && body.isConnected) view.requestMeasure() })
-        .catch(() => { /* Keep previous preview while editing invalid TeX */ })
+        .catch(() => { /* Rendering diagnostics retain the incomplete TeX source. */ })
     })
   }
 
@@ -448,40 +415,28 @@ export class MathBlockWidget extends BlockWidget {
     return { from: node.from, to: node.to }
   }
 
-  protected override renderPlaceholder(el: HTMLElement, view: EditorView): boolean {
-    const tex = mathTexOf(this.src)
-    // True LRU cache hits complete synchronously even outside the render budget.
-    const cached = cachedMathHtml(tex, true, true)
+  protected renderPlaceholder(el: HTMLElement, view: EditorView) {
+    mathElementViews.set(el, view)
+    const cached = cachedMathMarkup(mathTexOf(this.src), true)
     if (cached !== null) {
       el.innerHTML = cached
-      el.dataset.omdRender = "katex"
+      el.dataset.omdRender = "mathjax"
+      void bindMathElement(el, mathTexOf(this.src), true, () => this.isActive(el), view)
       return true
     }
-    // Uncached KaTeX renders must respect the block render budget so offscreen
-    // blocks in safe mode stay deferred instead of running renderToString eagerly.
-    if (katexInstance && withinRenderBudget(view, this.pos)) {
-      try {
-        const html = renderMathHtmlSync(tex, true, true)
-        if (html !== null) {
-          el.innerHTML = html
-          el.dataset.omdRender = "katex"
-          return true
-        }
-      } catch { /* invalid TeX: renderInto reports it through the error fallback */ }
+    {
+      const pre = document.createElement("pre")
+      pre.className = "omd-block-placeholder"
+      pre.textContent = this.src
+      el.appendChild(pre)
     }
-    const pre = document.createElement("pre")
-    pre.className = "omd-block-placeholder"
-    pre.textContent = this.src
-    el.appendChild(pre)
     el.dataset.omdRender = "placeholder"
     return false
   }
 
   protected renderInto(el: HTMLElement) {
-    // renderPlaceholder may already have committed KaTeX HTML synchronously.
-    if (el.dataset.omdRender === "katex") return undefined
     return renderMath(el, mathTexOf(this.src), true, () => this.isActive(el))
-      .then(() => { el.dataset.omdRender = "katex" })
+      .then(() => { if (this.isActive(el) && el.dataset.mathError) throw new Error(el.dataset.mathError) })
       .catch(err => {
         el.dataset.omdRender = "error"
         console.debug(`[omd] math render failed: ${err instanceof Error ? err.message : err}`)
@@ -517,24 +472,12 @@ export class InlineMathWidget extends WidgetType {
       view.dispatch({ selection: { anchor }, scrollIntoView: true })
       view.focus()
     })
-    try {
-      const html = renderMathHtmlSync(this.tex, false, true)
-      if (html !== null) { el.innerHTML = html; return el }
-    } catch {
-      el.textContent = `$${this.tex}$`   // warm KaTeX + invalid TeX: degrade in-frame
-      return el
-    }
-    renderMath(el, this.tex, false, () => this.currentDom === el)
-      .then(() => {
-        if (this.currentDom === el && el.isConnected && typeof view?.requestMeasure === "function") {
-          view.requestMeasure()
-        }
-      })
-      .catch(() => {
-        if (this.currentDom !== el) return
-        el.textContent = `$${this.tex}$`
-        if (el.isConnected && typeof view?.requestMeasure === "function") view.requestMeasure()
-      })
+    mathElementViews.set(el, view)
+    const cached = cachedMathMarkup(this.tex, false)
+    if (cached !== null) el.innerHTML = cached
+    else el.textContent = `$${this.tex}$`
+    void renderMath(el, this.tex, false, () => this.currentDom === el)
+
     return el
   }
 

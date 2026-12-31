@@ -6,11 +6,79 @@
 
 ## Local Structure
 
+- `AboutContent.tsx` supplies both the last Preferences tab and `AboutDialog`.
+  Keep the upstream identity separate from the PaperMd product name. After
+  dependency changes, run `python3 scripts/collect-licenses.py` at the repository
+  root with the installed workspace and macOS Cargo cache. The local notice
+  inventory is loaded on demand and bundled alongside the original terms.
+- PaperMd omits the update adapter. The updater contracts below apply only to
+  hosts that explicitly supply one. The local build has no release channel.
+
+`interfaceZoom.ts` owns the per-window zoom controller and shares only the last
+successfully applied percentage through localStorage. Keep it out of
+`UserSettings`, export inputs and document scale tiers. `zoomReadingPosition.ts`
+anchors a visible character or widget fraction during WebView reflow. Test with
+`test/interfaceZoom.test.ts` and `e2e/interface-zoom.spec.ts`.
+
+`documentLineGrid.ts` stores independent document grid preferences (disabled by
+migration, 15.6 pt default pitch) and computes snapped line geometry without
+mutating natural font metrics. `DocumentLineGridSettings.tsx` exposes global
+controls and Body/H1-H6 snap switches. Async font measurement callbacks are
+cancelled with their typography effects; grid changes must invalidate both body
+and heading effects. Exact line spacing bypasses the grid. Verify
+`test/documentLineGrid.test.ts` and `e2e/document-line-grid.spec.ts`.
+
+Typography settings store `fontSizePt` / `elementSpacingPt` as canonical points.
+Preferences groups these controls in `TypographySettingsSection.tsx` with eleven
+element tabs; `BodyTypographySettings.tsx` owns the body controls. Document grid controls live under General. Standalone
+formula spacing lives under Formulas, and caption spacing stays with its table or
+image. Editor contains writing assistance only. Font enumeration remains cached
+by `SettingsModal.tsx` across category and element switches. `FontFamilyPicker.tsx`
+labels saved single-family tokens before lazy enumeration; loading or failure
+must not replace that selection label. Verify
+`test/TypographySettings.test.tsx` and `e2e/typography-settings.spec.ts`.
+`headingTypography.ts` sanitizes per-level overrides and resolves legacy defaults;
+`HeadingTypographySettings.tsx` and body settings share `TypographyFields.tsx`.
+`headingTypographyCss.ts` owns six scoped CJK aliases and cancellable measurements.
+Keep heading gap values in `elementSpacingPt`; do not duplicate them in heading
+preferences. `wordTypography.ts` sends the same resolved values into native
+Word heading styles. Cover `test/headingTypography.test.ts` and
+`e2e/heading-typography.spec.ts` when changing these contracts.
+`objectTypography.ts` owns table-content and caption overrides, while
+`ObjectTypographySettings.tsx` groups the corresponding complete forms in Tables
+and Images. Keep table-cell paragraph gaps separate from outside table gaps;
+caption gaps stay in `elementSpacingPt`. Default table alignment follows Markdown
+columns; explicit alignment overrides them in preview and Word. Repeated forms
+must use unique ids and accessible group names. `objectTypographyCss.ts` handles
+local aliases and cancellable metrics for rendered/edited cells and captions.
+Verify `test/objectTypography*.test.ts`, `test/ObjectTypographySettings.test.tsx`
+and `e2e/object-typography.spec.ts`; font picker accessible names include the
+visible value, so exact-name queries should target the associated label or group.
+`settings.ts` migrates legacy pixel keys once; `bodyTypography.ts` and
+`elementSpacing.ts` emit point/character CSS directly. `wordTypography.ts`
+passes the same values to Word without a pixel intermediate. Regression tests
+live in `test/pointTypography.test.ts` and `e2e/word-export.spec.ts`.
+
+Preferences > Export uses `ExportSettingsSection.tsx` and the shared
+`SettingsSectionTabs` control. Keep one set of paper fields in General.
+`appExportActions.ts` separates PNG capture options, native PDF and standalone
+HTML. Word takes the same page snapshot through `appCommands.ts`.
+`exportTypography.ts` snapshots point CSS for all three rich export paths.
+Use the same family resolution, natural measurements and grid logic as Live.
+Keep the native metric cache scoped to one export. Verify
+`test/appExportActions.test.ts`, `test/exportTypography.test.ts`,
+`e2e/export-typography.spec.ts` and `e2e/export-settings.spec.ts`.
+
+Word export orchestration and image embedding belong to `wordExport.ts` /
+`wordAssets.ts`; Markdown parsing and OOXML generation remain in the engine.
+Use only the native opaque DOCX target methods in `desktopServices.ts` for writes.
+
 ```text
 apps/desktop/
 ├── src/
 │   ├── App.tsx                  # Composition root: state owners + hooks + layout (no document text)
 │   ├── documentStore.ts         # Workspace/docs/versions/dirty/save-state owner + selector hooks
+│   ├── EditorModeSwitch.tsx     # Plain side-rail Source/Live actions targeting the active editor
 │   ├── editorRegistry.ts        # Host elements + live EditorViews + MAX_LIVE_EDITOR_VIEWS eviction
 │   ├── documentViews.ts         # Editor construction, syncDoc, resetTabDocument, ensureViews
 │   ├── appTabs.ts               # activate/lazy-load/new/close tab lifecycle
@@ -69,7 +137,7 @@ apps/desktop/
 4. **View ownership, budget & scroll restoration (`editorRegistry.ts`):** Hosts and `EditorView`s live in the registry; a React `ref` callback only calls `bindHost`. Above `MAX_LIVE_EDITOR_VIEWS` (8) the least recently activated *clean* background tab is released (enforced both by `activateTab` and after every `ensureViews`). For normal documents (`doc.length <= MAX_DETACHED_STATE_CHARS`), eviction keeps the `EditorState` with Live Preview stripped (`setLivePreview(false)`) so Undo/Redo history survives; above `MAX_DETACHED_STATE_CHARS` (2M chars), eviction drops heavy `EditorState` / Undo history while retaining the lightweight `detachedDoc` rope, `liveMode`, caret, and `scrollTop` so switching back never copies multi-megabyte strings or loses Source mode. Outgoing `scrollTop` is captured synchronously before React applies `hidden={true}` (`display: none` zeroes `scrollDOM.scrollTop`) and restored in `useLayoutEffect` after `hidden={false}` (`useShellEffects.ts`). Never evict a dirty tab, a tab with a pending normalization, or the active tab. Fake views in `appHarness` have no `scrollDOM`, so read `view.scrollDOM?.scrollTop ?? 0` and guard the write.
 5. **Unified search & regex Worker (`currentDocumentSearch.ts`, `searchHighlight.ts`, `searchWorkerClient.ts`, `useFindReplace.ts`):** Find/Replace reads `view.state.doc` directly (zero `doc.toString()` or React doc subscriptions), paints viewport-bounded highlights via `searchHighlightExtension` (clamped to 256 KiB centered around `activeFrom` / `selection.main.head`, themed with `--omd-search-match-bg` / `--omd-search-active-bg`), and offloads Safe Mode regex Find, Replace, and Replace All (capped at `MAX_REPLACE_ALL_MATCHES = 100_000`) to `searchRegex.worker.ts` through `searchWorkerClient.ts` (chunked rope sync + timeout termination). Read-only views disable Replace UI and refuse replace commands; Find/Replace inputs guard IME composition (`isComposing` / `keyCode === 229`).
 6. **Per-tab autosave (`autosaveScheduler.ts`):** Every dirty tab owns its timer; switching tabs must never cancel another tab's pending write. Arm from materialization (and on a dirty flip), re-check existence/path/dirtiness/`canAutosave` at fire time, and `cancel` on close or on a save that leaves the tab clean.
-7. **Overlays own the keyboard (`Dialog.tsx`):** Settings, About, version history, the command palette and quick open all render inside `Dialog`. It records the opener, moves initial focus into the box (`initialFocusRef` → `[autofocus]` → first focusable), traps Tab/Shift+Tab, marks `.topbar`/`.workspace-body` `inert`, and closes on Escape (unless the event commits an IME composition). Never add `autoFocus` inside a `Dialog` (React's commit-phase focus steals the opener capture) and never restore `inert`/focus handling into individual modals. `isAnyModalOpen()` + `App.tsx::dialogOpenRef` gate `useGlobalShortcuts`: while a dialog is open only `preferences` and `quick-open` still run, so `Cmd+W` can never close the document behind the overlay (`test/Dialog.test.tsx`, `e2e/a11y-ergonomics.spec.ts`).
+7. **Overlays own the keyboard (`Dialog.tsx`):** Settings, About, version history, the command palette and quick open all render inside `Dialog`. It records the opener, moves initial focus into the box (`initialFocusRef` → `[autofocus]` → first focusable), traps Tab/Shift+Tab, marks `.topbar`/`.workspace-body`/`.statusbar` `inert`, and closes on Escape (unless the event commits an IME composition). Never add `autoFocus` inside a `Dialog` (React's commit-phase focus steals the opener capture) and never restore `inert`/focus handling into individual modals. `isAnyModalOpen()` + `App.tsx::dialogOpenRef` gate `useGlobalShortcuts`: while a dialog is open only interface zoom, `preferences` and `quick-open` survive the document shortcut filter, so `Cmd+W` can never close the document behind the overlay (`test/Dialog.test.tsx`, `e2e/a11y-ergonomics.spec.ts`).
 8. **Keyboard semantics are part of the contract:** the file tree is a WAI-ARIA tree (`role=tree/treeitem`, `aria-level`/`aria-expanded`/`aria-selected`, roving `tabindex`, `fileTreeKeyboard.ts` intents, Shift+F10 menu) and the tab strip exposes `role="tablist"` via `.topbar-tablist-owner`'s `aria-owns` over `role="tab"` items while keeping `.tab-close` as a sibling button outside `tablist` ownership — never nest interactive content or place `role="button"` inside `role="tablist"`. Background `inert` is resolved at style recalculation, so focus restore retries once on the next frame (`docs/memory/gotchas-desktop.md`).
 9. **Feedback & i18n:** Route user notifications through `services.reportError` / `services.notifySuccess` (never call `window.alert` directly; rate-limit per-change recovery errors in `recoveryWriter.ts`). Keep i18n in desktop (`useT` / `t`) and pass localized labels to the engine via `EngineOptions`.
 10. **Multi-window safety:** Scope window-targeted Tauri listeners (`menu-command`, `open-file`, `workspace-changed`, `session-flush`) with `listenTarget()` (`AnyLabel`) in `desktopServices.ts`. Gate `restoreDrafts()` on `windowScope.isMainWindow()`, while `restoreSavedSession()` runs per window shard. Named-file recovery keys (`session.ts::recoveryKeyForPath`) include non-main window labels so two windows editing the same file never overwrite or delete each other's crash-recovery records.
@@ -88,6 +156,7 @@ The shared principle and target contract live in the root guide and [`docs/super
 - **No stock `drawSelection()`, `closeBrackets`, `indentOnInput`, or `autocompletion()`:** Mount vendored `tightSelection()` (guarded by version/geometry tests in `test/tightSelection.test.ts` — account for `.cm-content` 16px/24px padding and `view.documentTop`).
 - **Keep `highlightActiveLine()` mounted** with `.editor-host .cm-content .cm-activeLine { background: transparent }` in `styles.css` (required by focus mode `.cm-line:not(.cm-activeLine)`). Repaint `.cm-line.omd-codeblock.cm-activeLine` background and `.cm-line.omd-blockquote.cm-activeLine` `--omd-bq-image` quote bar.
 - **No vertical margins on `.omd-block`:** Use wrapper vertical padding and put borders/overflow on `.omd-block-body` (`test/blockWidgetLayout.test.ts`).
+- **User element spacing (`elementSpacing.ts`, `ElementSpacingSettings.tsx`):** Persist each before/after override independently; null retains its font-aware legacy default. Use measured outer spacing and add adjacent sides without changing table-cell padding or Markdown. Apply appearance variables and request measurement without reconfiguring the parser. Engine-owned spacing classes require `renderElementSpacing: true` in the desktop editor. Verify `test/elementSpacing.test.ts`, `test/ElementSpacingSettings.test.tsx` and browser `e2e/element-spacing.spec.ts`.
 - **Theme via CSS variables only:** Never enable CodeMirror's `{ dark: true }` facet. Drive selection and caret colors from `--omd-selection-bg` and `--omd-cursor`, declare `color-scheme` on every theme block in `styles.css`, quote font names via `settings.ts::cssFamily`, and sync native window appearance via `setWindowTheme` only after initial settings load.
 - **Read-only is advisory:** Guard document-changing commands and asset writes with `view.state.readOnly`; selection/status-only transactions remain permitted.
 - **View lifecycle (`Editor.ts`, `App.tsx`):** Open/reload uses a fresh `EditorState`, with the path synchronized before initial image resolution; undo history must not cross documents. Destroy views and clear retained references on cleanup. Keep window listeners stable and read changing state through refs.
@@ -95,7 +164,7 @@ The shared principle and target contract live in the root guide and [`docs/super
 ## Shortcuts, Paste & Image Handling
 
 - **Shortcut single source (`shortcuts.ts`, `commands.ts`):** `WINDOW_SHORTCUTS` drives both palette labels and `App.tsx` window keydown dispatch. Editor-owned bindings (`undo`, `redo`, `cut`, `copy`, `paste`, `pastePlainText`, `select-all`) belong in `EDIT_SHORTCUT_BINDINGS` (display/drift-only, never `WINDOW_SHORTCUTS` to avoid double-fire). Guarded by `test/crossLayerMenu.test.ts`.
-- **Two keyboard channels, two guards (`useGlobalShortcuts.ts`):** native menu accelerators arrive through `services.listenMenu`, **not** `keydown`, so dialog isolation must be enforced on both paths. While `isDialogOpen()` or `isAnyModalOpen()` is true, `keydown` allows only `DIALOG_SAFE_COMMAND_IDS` and the menu channel allows only `DIALOG_SAFE_MENU_IDS` (overlay switching + app-lifecycle items: preferences, quick-open, about, check-updates, export-diagnostics, open-log-folder, quit). Everything else — `close`, `save`, `new`, `bold`, `recent:*` — must be dropped, or `⌘W`/`⌘S` from the menubar mutates a document hidden behind Settings. Guarded by `test/App.menuIsolation.test.tsx`.
+- **Two keyboard channels, two guards (`useGlobalShortcuts.ts`):** native menu accelerators arrive through `services.listenMenu`, **not** `keydown`, so dialog isolation must be enforced on both paths. While `isDialogOpen()` or `isAnyModalOpen()` is true, the capture handler allows only interface zoom, bubbling `keydown` allows only `DIALOG_SAFE_COMMAND_IDS` and the menu channel allows only `DIALOG_SAFE_MENU_IDS` (interface zoom, overlay switching and app-lifecycle items including preferences, quick-open, about, check-updates, export-diagnostics, open-log-folder, quit). Everything else — `close`, `save`, `new`, `bold`, `recent:*` — must be dropped, or `⌘W`/`⌘S` from the menubar mutates a document hidden behind Settings. Guarded by `test/App.menuIsolation.test.tsx`.
 - **Copy, paste & image invariants (`clipboardCopy.ts`, `clipboardPaste.ts`, `pasteAssets.ts`, `imagePaste.ts`, `Editor.ts`):**
   - `clipboardCopyExtension` writes both `text/plain` (exact Markdown source) and `text/html` (`<div data-omd-markdown-copy="1">…</div>` body rendered via `exportHtml`, capped at `MAX_RICH_COPY_CHARS`) in Live Preview outside verbatim ranges; `clipboardPasteExtension` strips that internal HTML marker so internal copy→paste stays byte-for-byte lossless while external apps receive rich HTML.
   - `clipboardPasteExtension` is the single rich-paste event owner (captures macOS context-menu target, reads clipboard payloads, runs engine `prepareSmartPaste`/`planSmartPaste`); `imagePasteHandler` handles image drag-and-drop (ignoring drops inside nested `.cm-editor` popups) and the file picker (`await pick()` runs outside the `pasteJob` queue so an open dialog never blocks concurrent pastes).
@@ -130,3 +199,23 @@ PW_PORT=9431 pnpm test:e2e
 - Standalone audits under `e2e/*.mjs` launch through `withManagedChromium(options, fn)` (`e2e/browserLifecycle.mjs`); a bare `chromium.launch` + `finally { browser.close() }` cannot run after `SIGPIPE` or a kill. `browserLifecycle.mjs` may import only `node:*`, `@playwright/test` and `./processReaper.mjs` (`test/e2eHarnessDeps.test.ts` enforces the dependency declaration side).
 - Every bare import in an e2e harness file (`e2e/**`) must be declared in `apps/desktop/package.json`; keep shared CodeMirror dependency ranges in lockstep with `packages/engine` to reduce duplicate-resolution risk. Vite serves the harness from this package, but a warm `node_modules/.vite` dependency-optimization cache can reuse a previously pre-bundled module and hide a missing declaration. With a cold cache the dependency scan fails and the affected harness module cannot resolve its import. `test/e2eHarnessDeps.test.ts` checks both declaration and range drift; delete `apps/desktop/node_modules/.vite` and rerun `test:e2e` to exercise the cold path.
 - For engine-owned behavior, also read the corresponding [engine guide](../../packages/engine/AGENTS.md) and run its checks. For IPC changes, follow [Rust verification](./src-tauri/AGENTS.md#verification) as well.
+
+- `ReviewButtons.tsx` presents engine-owned revision navigation/acceptance actions. It must preserve the editor selection on pointer-down; review parsing and edit planning stay in the engine.
+
+- `CompactModeButton.tsx` is the rail's checked `gap-vertical` switch. `settings.compactMode` defaults on and synchronizes every live editor through `useAppChrome` and `documentViews`; its semantics remain engine-owned and Source mode stays complete. Verify `test/compactMode.test.tsx` and `e2e/compact-mode.spec.ts`.
+
+- `imageResolver.ts` owns local image URL resolution and per-document-state cache identity. A fresh editor state (including Reload disk) gets a fresh identity; typing and preview reuse it. Append cache revisions only after native path conversion, preserving the path authority and source text. Remote signed URLs are passed through unchanged. Regression coverage: `test/imageReload.test.ts` and `e2e/image-reload.spec.ts`.
+
+`paragraphLayout.ts` owns body alignment and line-spacing preference validation.
+Legacy `lineHeight` migrates to an explicit body Multiple; it remains the inherited
+baseline for non-body elements. `ParagraphLayoutSettings.tsx` owns the controls;
+`bodyTypography.ts` applies body-only CSS and `wordTypography.ts` passes native
+Word paragraph rules. `bodyNaturalLineHeight.ts` measures the selected bilingual
+fonts' normal line box as a fallback; native `wordFontMetrics.ts` results take
+precedence for Single, 1.5, Double, Multiple and the At least floor.
+`data-body-line-metrics` exposes loading, Word, browser and degraded states;
+native failure must retain browser rendering and show the settings hint.
+Exactly remains a literal point length. Font-load measurements must be cancelled
+when their owning appearance effect is replaced. Setting changes must request CodeMirror measurement through
+`useAppChrome`. Tests: `test/paragraphLayout.test.ts`, engine Word export tests and
+`e2e/paragraph-layout.spec.ts`.

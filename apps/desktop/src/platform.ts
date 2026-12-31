@@ -44,7 +44,9 @@ const WORD_ORDER = ["Mod", "Alt", "Shift"]
 
 /** Renders a "Mod-Shift-x" / "Mod+Shift+x" binding for display (spec D7). */
 export function formatBinding(binding: string, platform: AppPlatform = currentPlatform()): string {
-  const parts = binding.split(/[-+]/).filter(part => part !== "")
+  const parts = binding.endsWith("+-")
+    ? [...binding.slice(0, -2).split("+"), "-"]
+    : binding.split(/[-+]/).filter(part => part !== "")
   const main = parts[parts.length - 1]
   const modifiers = parts.slice(0, -1)
   if (platform === "macos") {

@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from "react"
 import { FONT_FAMILY_PRESETS, cssFamily, familyFromCssValue } from "./settings"
 import { useT } from "./i18n"
+import { familyNames } from "./bodyTypography"
 
 /** Rows shown per query; keeps the popover light on font-heavy machines. */
 const MAX_RENDERED = 200
@@ -14,6 +15,8 @@ interface PickerRow {
 }
 
 export interface FontFamilyPickerProps {
+  id?: string
+  ariaLabel?: string
   value: string
   /** null = enumeration failed; empty = service absent / not loaded yet. */
   families: string[] | null
@@ -37,11 +40,13 @@ export function FontFamilyPicker(props: FontFamilyPickerProps) {
   const rootRef = useRef<HTMLDivElement>(null)
   const activeRowRef = useRef<HTMLButtonElement | null>(null)
 
+  const displayFamily = (name: string) => name === "FangSong"
+    ? t("settings.font.fangsong") : name === "FangSong_GB2312" ? t("settings.font.fangsongGB2312") : name
   const q = query.trim().toLowerCase()
   const matchedFamilies = useMemo(() => {
     if (families === null) return []
-    return q === "" ? families : families.filter(name => name.toLowerCase().includes(q))
-  }, [families, q])
+    return q === "" ? families : families.filter(name => (name.toLowerCase().includes(q) || displayFamily(name).toLowerCase().includes(q)))
+  }, [families, q, t])
   const visibleFamilies = useMemo(() => matchedFamilies.slice(0, MAX_RENDERED), [matchedFamilies])
   const truncated = matchedFamilies.length > visibleFamilies.length
 
@@ -55,7 +60,7 @@ export function FontFamilyPicker(props: FontFamilyPickerProps) {
       })),
       ...visibleFamilies.map(name => {
         const cssValue = cssFamily(name)
-        return { key: `family:${name}`, label: name, cssValue, preview: cssValue }
+        return { key: `family:${name}`, label: displayFamily(name), cssValue, preview: cssValue }
       }),
     ],
     [t, visibleFamilies],
@@ -84,9 +89,13 @@ export function FontFamilyPicker(props: FontFamilyPickerProps) {
   }, [open])
 
   const presetMatch = FONT_FAMILY_PRESETS.find(preset => preset.value === value)
+  // A saved single-family token already names the selection; enumeration only supplies choices.
+  const savedNames = familyNames(value)
+  const selectedFamily = familyFromCssValue(value, families ?? [])
+    ?? (savedNames.length === 1 && cssFamily(savedNames[0]) === value ? savedNames[0] : null)
   const triggerLabel = presetMatch
     ? t(presetMatch.labelKey)
-    : familyFromCssValue(value, families ?? []) ?? t("settings.font.custom")
+    : (selectedFamily ? displayFamily(selectedFamily) : t("settings.font.custom"))
 
   const showDivider = !loading && visibleFamilies.length > 0
 
@@ -116,7 +125,8 @@ export function FontFamilyPicker(props: FontFamilyPickerProps) {
     <div className="font-picker" ref={rootRef}>
       <button
         type="button"
-        id="setting-font-family"
+        id={props.id ?? "setting-font-family"}
+        aria-label={props.ariaLabel ? `${props.ariaLabel}: ${triggerLabel}` : undefined}
         className="settings-select font-picker-trigger"
         aria-haspopup="listbox"
         aria-expanded={open}
@@ -166,7 +176,7 @@ export function FontFamilyPicker(props: FontFamilyPickerProps) {
               }
             }}
           />
-          <div className="font-picker-list" role="listbox" aria-label={t("settings.label.fontFamily")}>
+          <div className="font-picker-list" role="listbox" aria-label={props.ariaLabel ?? t("settings.label.fontFamily")}>
             {rows.map((row, index) => (
               <Fragment key={row.key}>
                 {showDivider && index === FONT_FAMILY_PRESETS.length ? (

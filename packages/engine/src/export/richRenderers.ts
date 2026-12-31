@@ -7,7 +7,7 @@
 
 import { nextMermaidId, renderMermaidSvg } from "../mermaid/renderer"
 import { normalizeMermaidSvgMarkup } from "../mermaid/svgSize"
-import { createMathHtmlCache } from "./mathHtmlCache"
+import { renderMathMarkup } from "../math/renderer"
 import { escapeHtml } from "./primitives"
 
 const DEFAULT_MERMAID_EMPTY_LABEL = "Empty Mermaid diagram"
@@ -18,17 +18,10 @@ export interface ExportMermaidLabels {
   readonly error?: string
 }
 
-const mathHtmlCache = createMathHtmlCache()
 
 export async function renderMathHtml(tex: string, displayMode: boolean): Promise<string> {
-  const cacheKey = `${displayMode ? "d" : "i"}:${tex}`
-  const cached = mathHtmlCache.get(cacheKey)
-  if (cached !== undefined) return cached
   try {
-    const katex = (await import("katex")).default
-    const html = katex.renderToString(tex, { displayMode, throwOnError: true })
-    mathHtmlCache.set(cacheKey, html)
-    return html
+    return await renderMathMarkup(tex, displayMode)
   } catch {
     return `<code>${escapeHtml(displayMode ? `$$${tex}$$` : `$${tex}$`)}</code>`
   }

@@ -3,8 +3,10 @@ import { isEscaped, skipInlineCode } from "./scan"
 import {
   CHAR_CARET,
   CHAR_NEWLINE,
+  CHAR_NINE,
   CHAR_SPACE,
   CHAR_TILDE,
+  CHAR_ZERO,
 } from "./chars"
 
 // Typora-parity inline markup: `~x~` → Subscript, `^x^` → Superscript.
@@ -43,6 +45,10 @@ function riseParser(open: number, close: number, node: string) {
     if (cx.char(pos + 1) == CHAR_SPACE || cx.char(pos + 1) == CHAR_NEWLINE) return -1
     const closePos = findClose(cx, pos, close)
     if (closePos < 0 || closePos == pos + 1) return -1
+    // Two numeric ranges must not pair across prose. Retain explicit numeric
+    // subscripts such as 12~3~, but treat chained ranges like 10~20~30 literally.
+    if (open === CHAR_TILDE && isDigit(cx.char(pos - 1)) && isDigit(cx.char(pos + 1))
+      && (!/^\d+(?:\.\d+)?$/.test(cx.slice(pos + 1, closePos)) || isDigit(cx.char(closePos + 1)))) return -1
     if (cx.char(closePos - 1) == CHAR_SPACE) return -1
     const inner = cx.parser.parseInline(cx.slice(pos + 1, closePos), pos + 1)
     return cx.addElement(cx.elt(node, pos, closePos + 1, [
@@ -51,6 +57,10 @@ function riseParser(open: number, close: number, node: string) {
       cx.elt("RiseMark", closePos, closePos + 1),
     ]))
   }
+}
+
+function isDigit(code: number): boolean {
+  return code >= CHAR_ZERO && code <= CHAR_NINE
 }
 
 export const Rise: MarkdownConfig = {

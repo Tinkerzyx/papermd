@@ -1,3 +1,5 @@
+import { EditorView } from "@codemirror/view"
+import { tableAlignmentLocked } from "../../tables/alignment"
 import { isolateHistory } from "@codemirror/commands"
 import { closeTableEdit } from "../../tables/directEdit"
 import type { TableAlignment } from "../../tables/model"
@@ -10,6 +12,19 @@ import {
   tableInputControllers,
   type TableWidgetHost,
 } from "./tableDomRegistry"
+
+// A keyboard move may change the target while the pointer remains on a button.
+const refreshPreview = new WeakMap<HTMLElement, () => void>()
+
+// Widget DOM survives a preference change, including in background tabs.
+export const refreshTableToolbars = EditorView.updateListener.of(({ view, startState, state }) => {
+  if (tableAlignmentLocked(startState) === tableAlignmentLocked(state)) return
+  for (const toolbar of view.contentDOM.querySelectorAll<HTMLElement>(".omd-table-toolbar")) {
+    const body = toolbar.parentElement
+    const owner = body && domOwner.get(body)
+    if (owner) syncTableToolbar(toolbar, owner)
+  }
+})
 
 /** Highlight the active column's alignment button (shared by initial render and in-place patch). */
 export function applyAlignActive(toolbar: HTMLElement, currentAlign: TableAlignment): void {
@@ -24,7 +39,9 @@ export function applyAlignActive(toolbar: HTMLElement, currentAlign: TableAlignm
  * deletes, header-row insert-above) and active alignment indicator.
  */
 export function syncTableToolbar(toolbar: HTMLElement, owner: TableWidgetHost): void {
-  const readonly = owner.view?.state?.readOnly ?? false
+  const state = owner.view?.state
+  const readonly = state?.readOnly ?? false
+  const locked = state ? tableAlignmentLocked(state) : false
   const canDeleteRow = owner.table.rows.length > 1 && owner.targetRow > 0
   const canInsertRowAbove = owner.targetRow > 0
   const canDeleteCol = owner.table.header.cells.length > 1
@@ -32,17 +49,24 @@ export function syncTableToolbar(toolbar: HTMLElement, owner: TableWidgetHost): 
     const act = btn.dataset.act
     btn.disabled = readonly
       || !owner.hasRowCol()
+      || (locked && act?.startsWith("align-") === true)
       || (act === "insert-row-above" && !canInsertRowAbove)
       || (act === "delete-row" && !canDeleteRow)
       || (act === "delete-col" && !canDeleteCol)
   }
-  applyAlignActive(toolbar, owner.table.aligns[owner.targetCol] ?? "")
+  refreshPreview.get(toolbar)?.()
+  applyAlignActive(toolbar, locked ? "" : owner.table.aligns[owner.targetCol] ?? "")
 }
 
 /** Build the rendered-table structural toolbar DOM bound to `bodyEl`'s live `domOwner`. */
 export function buildTableToolbar(bodyEl: HTMLElement, initialOwner: TableWidgetHost): HTMLElement {
   const toolbar = document.createElement("div")
   toolbar.className = "omd-table-toolbar"
+  let targets: Element[] = []
+  function clearTargets() {
+    for (const target of targets) target.classList.remove("omd-table-target", "omd-table-delete-target")
+    targets = []
+  }
   for (const [act, iconName, title] of TABLE_TOOL_BUTTONS) {
     const btn = document.createElement("button")
     btn.type = "button"
@@ -51,6 +75,28 @@ export function buildTableToolbar(bodyEl: HTMLElement, initialOwner: TableWidget
     btn.title = title
     btn.setAttribute("aria-label", title)
     btn.tabIndex = -1
+    const preview = () => {
+      clearTargets()
+      const owner = domOwner.get(bodyEl)
+      if (!owner || btn.disabled) return
+      const row = act.includes("-row")
+      const selector = act === "delete-table" ? "table"
+        : row ? (owner.targetRow === 0 ? "thead tr" : `tbody tr:nth-child(${owner.targetRow})`)
+        : `tr > :nth-child(${owner.targetCol + 1})`
+      targets = Array.from(bodyEl.querySelectorAll(selector))
+      for (const target of targets) {
+        target.classList.add("omd-table-target")
+        if (act.startsWith("delete-")) target.classList.add("omd-table-delete-target")
+      }
+    }
+    btn.addEventListener("mouseenter", () => {
+      refreshPreview.set(toolbar, preview)
+      preview()
+    })
+    btn.addEventListener("mouseleave", () => {
+      refreshPreview.delete(toolbar)
+      clearTargets()
+    })
     btn.addEventListener("mousedown", e => {
       e.preventDefault()
       e.stopPropagation()
@@ -58,11 +104,14 @@ export function buildTableToolbar(bodyEl: HTMLElement, initialOwner: TableWidget
     btn.addEventListener("click", e => {
       e.preventDefault()
       e.stopPropagation()
+      refreshPreview.delete(toolbar)
+      clearTargets()
+      if (btn.disabled) return
       // Resolve the current owner from `domOwner` because pass-1 `updateDOM` rotates widget instances.
       const owner = domOwner.get(bodyEl)
       if (!owner || !owner.hasRowCol()) return
       const view = owner.view
-      if (!view) return
+      if (!view || (act.startsWith("align-") && tableAlignmentLocked(view.state))) return
       // Keep an active IME composition intact; otherwise close the cell session cleanly before
       // applying a whole-table structural edit.
       const active = tableInputControllers.get(bodyEl)

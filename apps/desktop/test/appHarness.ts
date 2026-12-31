@@ -429,6 +429,12 @@ function harnessServices(context: HarnessContext): HarnessServices {
     getSettings: vi.fn(async () => DEFAULT_SETTINGS),
     saveSettings: vi.fn(async () => true),
     listSystemFonts: vi.fn(async () => ["Arial", "Menlo"]),
+    // happy-dom has no text geometry. Supply the native measurement contract
+    // here and exercise the actual browser fallback in export-typography.spec.ts.
+    getWordFontMetrics: async families => families.map(requestedFamily => ({
+      kind: "resolved", requestedFamily, family: requestedFamily, postScriptName: requestedFamily,
+      singleLineEm: 1.2, source: "fontTables", cjkAdjusted: false,
+    })),
     getSessionState: vi.fn(async () => null),
     saveSessionState: vi.fn(async () => undefined),
     sessionFlushAck: vi.fn(async () => undefined),

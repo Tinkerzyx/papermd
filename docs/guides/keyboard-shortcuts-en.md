@@ -89,6 +89,9 @@ Insert link (`⌘K`) behavior:
 | `⌘W` | Close tab |
 | `⌘S` / `⇧⌘S` | Save / Save As |
 | `⇧⌘O` | Toggle Outline panel |
+| `⌘+` / `⌘=` | Zoom in the entire interface |
+| `⌘−` | Zoom out the entire interface |
+| `⌘0` | Restore 100% interface zoom |
 | `⌘E` | Toggle Live Preview / Source mode |
 | `⌘Z` / `⇧⌘Z` | Undo / Redo |
 

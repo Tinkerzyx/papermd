@@ -116,7 +116,7 @@ test("restores a version history snapshot into a new tab via command palette", a
 
   // ControlOrMeta maps to Meta on macOS and Control on Linux/Windows, matching platform.ts.
   await page.keyboard.press("ControlOrMeta+Shift+P")
-  const paletteInput = page.getByRole("combobox")
+  const paletteInput = page.getByRole("dialog").getByRole("combobox")
   await expect(paletteInput).toBeVisible()
   await paletteInput.fill("Version History")
   await paletteInput.press("Enter")
@@ -326,11 +326,47 @@ test("passes axe-core WCAG 2.1 AA audit across light theme, dark theme, settings
   }
 })
 
+test("PaperMd preferences show independent attribution and readable local licenses", async ({ page }) => {
+  await page.setViewportSize({ width: 760, height: 520 })
+  await openHarness(page)
+  await runMenuCommand(page, "preferences")
+  const dialog = page.getByRole("dialog", { name: "Preferences" })
+  await dialog.getByRole("tab", { name: "About", exact: true }).click()
+  const panel = dialog.getByRole("tabpanel")
+  await expect(panel.getByRole("heading", { name: "PaperMd" })).toBeVisible()
+  const artwork = panel.locator("img.about-icon")
+  await expect(artwork).toBeVisible()
+  await expect(artwork).toHaveJSProperty("naturalWidth", 256)
+  await expect(artwork).toHaveJSProperty("naturalHeight", 256)
+  await expect(panel).toContainText("Version 0.1.5")
+  await expect(panel).toContainText("Copyright 2026 oh-my-md contributors")
+  await expect(panel).toContainText("developed with assistance from Codex")
+  await expect(dialog.getByRole("button", { name: "Reset to Defaults" })).toHaveCount(0)
+  for (const [title, text] of [
+    ["Apache License 2.0", "END OF TERMS AND CONDITIONS"],
+    ["Origin and modifications (NOTICE)", "revision ef82285"],
+    ["Third-party notices", "Lucide"],
+    ["Dependency licenses", "objc2-foundation"],
+  ]) {
+    const disclosure = panel.getByText(title, { exact: true })
+    await disclosure.click()
+    const contents = panel.getByRole("region", { name: title, exact: true })
+    await expect(contents).toContainText(text)
+    await contents.scrollIntoViewIfNeeded()
+    await expect(contents).toBeInViewport()
+    expect(await panel.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1)
+    await disclosure.click()
+    await expect(contents).toHaveCount(0)
+  }
+  await dialog.getByRole("tab", { name: "General" }).click()
+  await expect(dialog.getByLabel("Language")).toBeVisible()
+})
+
 test("opens the About dialog with icon, build date, and project link", async ({ page }) => {
   await openHarness(page)
   await runMenuCommand(page, "about")
 
-  const dialog = page.getByRole("dialog", { name: "About oh-my-md" })
+  const dialog = page.getByRole("dialog", { name: "About PaperMd" })
   await expect(dialog).toBeVisible()
   await expect(dialog.locator(".about-icon")).toBeVisible()
   await expect(dialog).toContainText("Version 0.1.5")

@@ -473,8 +473,8 @@ describe("view smoke (real EditorView)", () => {
     expect(view.dom.querySelectorAll(".omd-table tbody td")[3]?.textContent).toBe("")
     expect(await waitFor(".omd-code pre", view)).toBeTruthy()
     expect(view.dom.querySelector(".omd-code")?.textContent).toContain("<unsafe>")
-    expect(await waitFor(".omd-math .katex", view)).toBeTruthy()
-    expect(await waitFor(".omd-inline-math .katex", view)).toBeTruthy()
+    expect(await waitFor(".omd-math mjx-container", view)).toBeTruthy()
+    expect(await waitFor(".omd-inline-math mjx-container", view)).toBeTruthy()
     const image = await waitFor(".omd-image", view) as HTMLImageElement
     expect(image.alt).toBe("alt")
     expect(errors.map(String)).toEqual([])

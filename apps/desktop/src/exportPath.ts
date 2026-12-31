@@ -1,6 +1,6 @@
 import { baseName, childPath, parentDir, plainPath } from "./workspace"
 
-export type ExportFormat = "html" | "pdf" | "png"
+export type ExportFormat = "html" | "pdf" | "png" | "docx"
 
 /**
  * Save-dialog defaults. A saved document exports next to itself with its own

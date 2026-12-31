@@ -443,7 +443,7 @@ test.describe("Mermaid UX & Lightbox Ergonomics", () => {
           wrapperScrollWidth: wrapper.scrollWidth,
           wrapperClientWidth: wrapper.clientWidth,
           bodyWidth,
-          hasKatex: Boolean(document.querySelector(".katex")),
+          hasKatex: Boolean(document.querySelector("mjx-container")),
         }
       })
       expect(metrics.hasKatex).toBe(true)

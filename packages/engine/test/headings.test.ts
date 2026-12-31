@@ -114,7 +114,7 @@ describe("heading level badge", () => {
     const inside = collectDecorationSpecs(state, 0, state.doc.length)
     const line = inside.find(d => d.tag.startsWith("line:omd-h"))!
     expect(line.tag).toBe("line:omd-h5 omd-h-active")
-    expect((line.deco.spec as { class?: string }).class).toBe("omd-h5 omd-h-active")
+    expect((line.deco.spec as { class?: string }).class?.split(" ")).toEqual(expect.arrayContaining(["omd-h5", "omd-h-active"]))
     expect((line.deco.spec as { attributes?: Record<string, string> }).attributes)
       .toEqual({ "data-omd-h": "5" })
 

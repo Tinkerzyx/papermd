@@ -1,3 +1,7 @@
+import { sanitizeDocumentLineGrid, type DocumentLineGrid } from "./documentLineGrid"
+import { sanitizeObjectTypography, type ObjectTypography } from "./objectTypography"
+import { sanitizeHeadingTypography, type HeadingTypography } from "./headingTypography"
+import { ALIGNMENTS, sanitizeParagraphSpacing, type ParagraphAlignment, type ParagraphLineSpacing } from './paragraphLayout'
 import {
   DEFAULT_AUTO_PAIR,
   DEFAULT_PRINT_SETUP,
@@ -10,6 +14,7 @@ import {
   type PaperName,
 } from "@omd/engine"
 import type { StoredLocale } from "./i18n"
+import { DEFAULT_ELEMENT_SPACING, sanitizeElementSpacing, type ElementSpacing } from "./elementSpacing"
 
 export { pageSetupFromSettings } from "./exportPolicy"
 
@@ -17,8 +22,8 @@ export type AppTheme = "system" | "light" | "dark"
 export type DefaultEditorMode = "live" | "source"
 export type TabSize = 2 | 4
 
-export const FONT_SIZE_MIN = 12
-export const FONT_SIZE_MAX = 32
+export const FONT_SIZE_MIN = 9
+export const FONT_SIZE_MAX = 24
 
 export const LINE_HEIGHT_MIN = 1.2
 export const LINE_HEIGHT_MAX = 2.4
@@ -62,12 +67,23 @@ export const FONT_FAMILY_PRESETS = [
 ] as const
 
 export interface UserSettings {
+  documentLineGrid: DocumentLineGrid
   theme: AppTheme
-  fontSize: number
+  fontSizePt: number
   fontFamily: string
+  chineseFontFamily: string
+  westernFontFamily: string
+  paragraphIndent: 0 | 2 | 4
+  elementSpacingPt: ElementSpacing
+  objectTypography: ObjectTypography
+  headingTypography: HeadingTypography
+  paragraphAlignment: ParagraphAlignment
+  paragraphLineSpacing: ParagraphLineSpacing
   lineHeight: number
   tabSize: TabSize
   defaultMode: DefaultEditorMode
+  /** Live-only structural gap folding; Source always shows the original Markdown. */
+  compactMode: boolean
   spellcheck: boolean
   /** Engine-owned auto pairing toggles; persisted as one nested settings field. */
   autoPair: AutoPairOptions
@@ -76,7 +92,8 @@ export interface UserSettings {
   exportWidth: number
   /** Pixel-density multiplier applied to `exportWidth` (1x/2x/3x). */
   exportScale: ExportScale
-  /** PDF/HTML print paper. PNG export ignores this. */
+  exportHtmlLayout: "continuous" | "paged"
+  /** Shared by PDF, Word and paged HTML. PNG and continuous HTML ignore this. */
   exportPaper: ExportPaper
   exportOrientation: ExportOrientation
   exportHeadingPageBreak: ExportHeadingPageBreak
@@ -84,7 +101,7 @@ export interface UserSettings {
   exportMarginRightMm: number
   exportMarginBottomMm: number
   exportMarginLeftMm: number
-  /** Native PDF header (document title) and footer (page number). Off by default. */
+  /** Document title in the header and page number in the footer. */
   exportHeaderFooter: boolean
   /**
    * Persisted opt-in for logging at all. Default `false`: a fresh install
@@ -107,11 +124,21 @@ export interface UserSettings {
 
 export const DEFAULT_SETTINGS: UserSettings = {
   theme: "system",
-  fontSize: 16,
+  fontSizePt: 12,
   fontFamily: FONT_FAMILY_PRESETS[0].value,
+  chineseFontFamily: FONT_FAMILY_PRESETS[0].value,
+  westernFontFamily: FONT_FAMILY_PRESETS[0].value,
+  paragraphIndent: 0,
+  documentLineGrid: sanitizeDocumentLineGrid(undefined),
+  elementSpacingPt: DEFAULT_ELEMENT_SPACING,
+  objectTypography: sanitizeObjectTypography(undefined),
+  headingTypography: sanitizeHeadingTypography(undefined),
+  paragraphAlignment: 'left',
+  paragraphLineSpacing: { kind: 'multiple', value: 1.6 },
   lineHeight: 1.6,
   tabSize: 2,
   defaultMode: "live",
+  compactMode: true,
   spellcheck: false,
   // 引擎默认值的单一来源（packages/engine/src/format/autoPair.ts）；此处只做浅拷贝，
   // 避免 desktop 侧再维护一份必须与引擎一致的字面量。
@@ -120,6 +147,7 @@ export const DEFAULT_SETTINGS: UserSettings = {
   // A 4K/Retina-safe PNG: 800 CSS px at 2x yields 1600 px wide.
   exportWidth: EXPORT_WIDTH_DEFAULT,
   exportScale: 2,
+  exportHtmlLayout: "continuous",
   exportPaper: DEFAULT_PRINT_SETUP.paper,
   exportOrientation: DEFAULT_PRINT_SETUP.orientation,
   exportHeadingPageBreak: DEFAULT_PRINT_SETUP.headingPageBreak,
@@ -134,20 +162,30 @@ export const DEFAULT_SETTINGS: UserSettings = {
   autoCheckUpdates: true,
 }
 
-export function sanitizeSettings(raw: Partial<UserSettings> | null | undefined): UserSettings {
+/** Legacy keys are pixels; canonical point keys are never migrated twice. */
+export type StoredSettings = Partial<UserSettings> & { fontSize?: number; elementSpacing?: unknown }
+
+export function sanitizeSettings(raw: StoredSettings | null | undefined): UserSettings {
   if (!raw || typeof raw !== "object") return DEFAULT_SETTINGS
   const theme: AppTheme =
     raw.theme === "light" || raw.theme === "dark" || raw.theme === "system"
       ? raw.theme
       : DEFAULT_SETTINGS.theme
 
-  const fontSize = typeof raw.fontSize === "number" && !Number.isNaN(raw.fontSize)
-    ? Math.max(FONT_SIZE_MIN, Math.min(FONT_SIZE_MAX, Math.round(raw.fontSize)))
-    : DEFAULT_SETTINGS.fontSize
+  const storedSize = raw.fontSizePt ?? (typeof raw.fontSize === "number" ? raw.fontSize * 0.75 : undefined)
+  const fontSizePt = typeof storedSize === "number" && Number.isFinite(storedSize)
+    ? Math.max(FONT_SIZE_MIN, Math.min(FONT_SIZE_MAX, storedSize))
+    : DEFAULT_SETTINGS.fontSizePt
 
   const fontFamily = typeof raw.fontFamily === "string" && raw.fontFamily.trim().length > 0
     ? raw.fontFamily.trim()
     : DEFAULT_SETTINGS.fontFamily
+
+  const chineseFontFamily = typeof raw.chineseFontFamily === "string" && raw.chineseFontFamily.trim()
+    ? raw.chineseFontFamily.trim() : fontFamily
+  const westernFontFamily = typeof raw.westernFontFamily === "string" && raw.westernFontFamily.trim()
+    ? raw.westernFontFamily.trim() : fontFamily
+  const paragraphIndent = raw.paragraphIndent === 2 || raw.paragraphIndent === 4 ? raw.paragraphIndent : 0
 
   const lineHeight = typeof raw.lineHeight === "number" && !Number.isNaN(raw.lineHeight)
     ? Math.max(LINE_HEIGHT_MIN, Math.min(LINE_HEIGHT_MAX, Math.round(raw.lineHeight * 10) / 10))
@@ -212,16 +250,27 @@ export function sanitizeSettings(raw: Partial<UserSettings> | null | undefined):
 
   return {
     theme,
-    fontSize,
+    fontSizePt,
     fontFamily,
+    chineseFontFamily,
+    westernFontFamily,
+    paragraphIndent,
+    documentLineGrid: sanitizeDocumentLineGrid(raw.documentLineGrid),
+    elementSpacingPt: sanitizeElementSpacing(raw.elementSpacingPt ?? raw.elementSpacing, raw.elementSpacingPt === undefined && raw.elementSpacing !== undefined),
+    objectTypography: sanitizeObjectTypography(raw.objectTypography),
+    headingTypography: sanitizeHeadingTypography(raw.headingTypography),
+    paragraphAlignment: ALIGNMENTS.find(value => value === raw.paragraphAlignment) ?? 'left',
+    paragraphLineSpacing: sanitizeParagraphSpacing(raw.paragraphLineSpacing, lineHeight),
     lineHeight,
     tabSize,
     defaultMode,
+    compactMode: typeof raw.compactMode === "boolean" ? raw.compactMode : DEFAULT_SETTINGS.compactMode,
     spellcheck,
     autoPair,
     locale,
     exportWidth,
     exportScale,
+    exportHtmlLayout: raw.exportHtmlLayout === "paged" ? "paged" : DEFAULT_SETTINGS.exportHtmlLayout,
     exportPaper: print.paper,
     exportOrientation: print.orientation,
     exportHeadingPageBreak: print.headingPageBreak,

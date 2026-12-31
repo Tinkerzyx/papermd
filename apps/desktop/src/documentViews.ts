@@ -10,7 +10,7 @@
  */
 import type { EditorView } from "@codemirror/view"
 import type { ChangeDesc, Text } from "@codemirror/state"
-import type { MediaInspectTarget } from "@omd/engine"
+import { setCompactMode, setTableAlignmentLocked, type MediaInspectTarget } from "@omd/engine"
 import {
   createEditor, resetEditorDocument, setEditorAutoPair, setEditorSpellcheck, setEditorTabSize,
   type CreateEditorOptions, type EditorDocumentUpdate,
@@ -252,6 +252,8 @@ export function createDocumentViews(deps: DocumentViewsDeps): DocumentViews {
       tabSize: settings.tabSize,
       spellcheck: settings.spellcheck,
       autoPair: settings.autoPair,
+      compactMode: settings.compactMode,
+      tableAlignmentLocked: settings.objectTypography.tableText.paragraphAlignment !== null,
       readOnly,
       performancePolicy: documentScaleRegistry.performancePolicy(tabId),
       onInspectMedia: target => { if (isActiveBinding()) deps.onInspectMedia?.(target) },
@@ -269,6 +271,10 @@ export function createDocumentViews(deps: DocumentViewsDeps): DocumentViews {
     try {
       setEditorSpellcheck(view, settings.spellcheck)
       setEditorAutoPair(view, settings.autoPair)
+      view.dispatch({ effects: [
+        setCompactMode(settings.compactMode),
+        setTableAlignmentLocked(settings.objectTypography.tableText.paragraphAlignment !== null),
+      ] })
       setEditorTabSize(view, settings.tabSize)
     } catch {
       /* a view without the settings compartments (test doubles) */

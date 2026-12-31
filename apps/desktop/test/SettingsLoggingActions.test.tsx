@@ -39,16 +39,16 @@ describe("logging panel links out instead of dead-ending", () => {
   it("offers the troubleshooting guide and the issue form", () => {
     const openUrl = vi.fn()
     renderPanel({ openUrl })
-    fireEvent.click(screen.getByRole("button", { name: "How to report a problem" }))
+    fireEvent.click(screen.getByRole("button", { name: "Upstream troubleshooting guide" }))
     expect(openUrl).toHaveBeenLastCalledWith(TROUBLESHOOTING_URL)
-    fireEvent.click(screen.getByRole("button", { name: "Report an issue" }))
+    fireEvent.click(screen.getByRole("button", { name: "Upstream issue tracker" }))
     expect(openUrl).toHaveBeenLastCalledWith(ISSUES_URL)
   })
 
   it("keeps the links reachable from the healthy state too", () => {
     const openUrl = vi.fn()
     renderPanel({ loggingEnabled: true, logState: running, openUrl })
-    expect(screen.getByRole("button", { name: "How to report a problem" })).toBeTruthy()
+    expect(screen.getByRole("button", { name: "Upstream troubleshooting guide" })).toBeTruthy()
   })
 })
 

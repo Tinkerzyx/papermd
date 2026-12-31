@@ -1,3 +1,4 @@
+// Modified for PaperMd from oh-my-md (Apache-2.0). See NOTICE.
 export type ViewCheckKey = "source" | "sidebar" | "outline" | "typewriter" | "focus"
 
 export interface MenuEntry {
@@ -41,6 +42,7 @@ export const APP_MENU_TREE: readonly MenuSection[] = [
       { id: "version-history" },
       { id: "export-html" },
       { id: "export-pdf" },
+      { id: "export-docx" },
       { id: "export-image", separatorAfter: true },
       { id: "preferences" },
       { id: "quit" },
@@ -90,6 +92,9 @@ export const APP_MENU_TREE: readonly MenuSection[] = [
       { id: "view-outline", checkKey: "outline" },
       { id: "view-typewriter", checkKey: "typewriter" },
       { id: "view-focus", checkKey: "focus" },
+      { id: "zoom-in" },
+      { id: "zoom-out" },
+      { id: "zoom-reset" },
       { id: "toggle-theme" },
       { id: "load-css" },
     ],
@@ -97,7 +102,6 @@ export const APP_MENU_TREE: readonly MenuSection[] = [
   {
     labelKey: "menu.help",
     entries: [
-      { id: "check-updates" },
       { id: "export-diagnostics" },
       { id: "open-log-folder", separatorAfter: true },
       { id: "about" },

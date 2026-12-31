@@ -1,3 +1,4 @@
+// Modified for PaperMd from oh-my-md (Apache-2.0). See NOTICE.
 import type { MediaInspectTarget } from "@omd/engine"
 import { AboutDialog } from "./AboutDialog"
 import { CommandPalette } from "./CommandPalette"
@@ -10,7 +11,6 @@ import { OpeningOverlay } from "./OpeningOverlay"
 import { QuickOpenModal } from "./QuickOpenModal"
 import { SettingsModal } from "./SettingsModal"
 import type { UserSettings } from "./settings"
-import type { UpdateUiStatus } from "./updateCoordinator"
 import type { SnapshotHistory } from "./useSnapshotHistory"
 import { VersionHistoryModal } from "./VersionHistoryModal"
 
@@ -37,8 +37,6 @@ export function AppOverlays(props: {
   readonly onSaveSettings: (next: UserSettings) => void
   readonly onCloseSettings: () => void
   readonly onRestartForLogging: () => void
-  readonly updateStatus: UpdateUiStatus
-  readonly onCheckForUpdates: () => void
   readonly aboutOpen: boolean
   readonly onCloseAbout: () => void
   readonly lightboxTarget: MediaInspectTarget | null
@@ -88,8 +86,7 @@ export function AppOverlays(props: {
         openUrl={url => { void props.services.openExternal?.(url) }}
         onRestartToApplyLogging={props.onRestartForLogging}
         getAppVersion={props.services.appVersion}
-        updateStatus={props.updateStatus}
-        onCheckForUpdates={props.onCheckForUpdates}
+        getAppBuildDate={props.services.appBuildDate}
       />
       <AboutDialog
         isOpen={props.aboutOpen}

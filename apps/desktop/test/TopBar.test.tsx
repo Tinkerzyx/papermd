@@ -79,7 +79,7 @@ describe("TopBar", () => {
 
     const newTabButton = screen.getByRole("button", { name: "+" })
     fireEvent.click(newTabButton)
-    expect(onNewTab).toHaveBeenCalledOnce()
+    expect(onNewTab).toHaveBeenCalledExactlyOnceWith()
   })
 
   it("displays dirty and conflict indicators properly", () => {

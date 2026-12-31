@@ -1,0 +1,23 @@
+PaperMd
+Independent, locally maintained derivative of oh-my-md
+Copyright 2026 oh-my-md contributors
+
+Upstream project
+https://github.com/Zuixi/oh-my-md
+Base version 0.1.10, revision ef82285bb5e26095da46740e312aa518459b6628
+
+PaperMd was developed with assistance from Codex for academic writing in
+Markdown. The original oh-my-md project and its contributors are credited
+for their work. This derivative is maintained independently. It is not an
+official upstream release and no endorsement is implied.
+
+Changes in this derivative include MathJax rendering, equation and figure
+references, chapter-based numbering, review marks, compact layout,
+typography and line grids, editable Word equations, export layout, window
+zoom, product identity, update isolation and the About and licenses views.
+The application icon has been replaced with artwork supplied for PaperMd.
+
+The upstream code is licensed under the Apache License, Version 2.0.
+The full license and its warranty disclaimer accompany this application.
+Third-party components retain their respective licenses and notices.
+See LICENSE, THIRD_PARTY_NOTICES.md and DEPENDENCY_LICENSES.txt.

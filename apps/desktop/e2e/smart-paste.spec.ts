@@ -80,7 +80,7 @@ test("pasting GitHub issue #53 HTML and web math renders live KaTeX widgets with
 
   // Move caret to position 0 so neither the MathBlock nor InlineMath nor FencedCode is active/focused
   await page.evaluate(() => window.__view.dispatch({ selection: { anchor: 0 } }))
-  await expect(page.locator(".omd-math .katex-display")).toHaveCount(2)
-  await expect(page.locator(".omd-inline-math .katex")).toHaveCount(2)
+  await expect(page.locator('.omd-math mjx-container[display="true"]')).toHaveCount(2)
+  await expect(page.locator(".omd-inline-math mjx-container")).toHaveCount(2)
 })
 

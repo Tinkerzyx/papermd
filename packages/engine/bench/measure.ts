@@ -52,11 +52,12 @@ function percentile(sorted: number[], p: number): number {
   return sorted[Math.max(0, idx)]
 }
 
-function baseState(doc: string, policy?: EditorPerformancePolicy | null): EditorState {
-  return EditorState.create({ doc, extensions: editorExtensions({ performancePolicy: policy ?? null }) })
+function baseState(doc: string, policy?: EditorPerformancePolicy | null, compactMode = false): EditorState {
+  return EditorState.create({ doc, extensions: editorExtensions({ performancePolicy: policy ?? null, compactMode, renderElementSpacing: true }) })
 }
 
 export interface TypingViewOptions {
+  compactMode?: boolean
   mode: "live" | "source"
   tree: "steady" | "complete"
   /** 逐键前同步排空 pending（bench/test 专用，生产禁止调用 drainPendingLiveBuild）。
@@ -74,7 +75,7 @@ export interface TypingViewOptions {
 /** measureTyping 的准备段（挂 view + 解析到请求的树范围 + 可选 drain/safeWindow）。
  * 调用方负责 `view.destroy()` 并移除其父容器（`view.dom.parentElement`）。 */
 export function prepareTypingView(doc: string, opts: TypingViewOptions): EditorView {
-  let state = baseState(doc, opts.policy)
+  let state = baseState(doc, opts.policy, opts.compactMode)
   if (opts.mode === "source") state = state.update(setLivePreview(false)).state
   if (opts.caret !== undefined) state = state.update({ selection: { anchor: opts.caret } }).state
   const parent = document.createElement("div")
@@ -103,6 +104,7 @@ export function measureTyping(
 ): TypingLatency {
   const count = opts.keystrokes ?? 200
   const view = prepareTypingView(doc, {
+    compactMode: opts.compactMode,
     mode: opts.mode ?? "live",
     tree: opts.tree ?? "steady",
     drain: opts.drain,
@@ -126,6 +128,7 @@ export function measureTyping(
 
 /** Per-keystroke options of `measureTyping` / `measureTypingWithMicrotasks`. */
 export interface TypingMeasureOptions {
+  compactMode?: boolean
   keystrokes?: number
   mode?: "live" | "source"
   tree?: "steady" | "complete"
@@ -151,6 +154,7 @@ export async function measureTypingWithMicrotasks(
 ): Promise<TypingLatency> {
   const count = opts.keystrokes ?? 200
   const view = prepareTypingView(doc, {
+    compactMode: opts.compactMode,
     mode: opts.mode ?? "live",
     tree: opts.tree ?? "steady",
     drain: opts.drain,

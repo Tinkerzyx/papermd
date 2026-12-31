@@ -8,11 +8,11 @@ fn scan_does_not_call_an_old_opt_in_the_previous_session() {
     let dir = tempfile::tempdir().unwrap();
     write_log(
         dir.path(),
-        "oh-my-md.log",
+        "PaperMd.log",
         "session start pid=1 version=0.0.1 mode=release generation=0\nsession end clean=true\n",
     );
     assert_eq!(
-        scan_previous_session(dir.path(), "oh-my-md", 1).outcome,
+        scan_previous_session(dir.path(), "PaperMd", 1).outcome,
         PreviousExit::Unknown
     );
 }
@@ -22,15 +22,15 @@ fn fallback_scan_reads_the_previous_pid_file() {
     let dir = tempfile::tempdir().unwrap();
     write_log(
         dir.path(),
-        "oh-my-md-111.log",
+        "PaperMd-111.log",
         "session start pid=111 version=0.0.1 mode=release generation=2\n",
     );
     assert_eq!(
-        scan_previous_fallback_session(dir.path(), "oh-my-md-222", 2).outcome,
+        scan_previous_fallback_session(dir.path(), "PaperMd-222", 2).outcome,
         PreviousExit::Abnormal
     );
     assert_eq!(
-        scan_previous_fallback_session(dir.path(), "oh-my-md-222", 3).outcome,
+        scan_previous_fallback_session(dir.path(), "PaperMd-222", 3).outcome,
         PreviousExit::Unknown
     );
 }
@@ -93,7 +93,7 @@ fn read_tail_drops_the_partial_first_line_and_survives_split_utf8() {
     // covers the boundary-lands-mid-character case.
     let filler = "x".repeat(LOG_TAIL_READ_BYTES as usize - 2);
     let body = format!("{filler}笔记.md\nsession end clean=true\n");
-    let path = write_log(dir.path(), "oh-my-md.log", &body);
+    let path = write_log(dir.path(), "PaperMd.log", &body);
     let tail = read_tail(&path, LOG_TAIL_READ_BYTES);
     assert!(tail.ends_with("session end clean=true\n"));
     assert!(
@@ -115,7 +115,7 @@ fn read_tail_drops_a_first_line_cut_inside_a_cjk_character() {
         "x".repeat(limit - 1),
         "y".repeat(limit - 33)
     );
-    let path = write_log(dir.path(), "oh-my-md.log", &body);
+    let path = write_log(dir.path(), "PaperMd.log", &body);
     assert_eq!(
         body.len(),
         limit * 2,
@@ -139,7 +139,7 @@ fn read_tail_reads_no_more_than_the_limit() {
         "session start pid=1 version=0.0.1 mode=release\n{}\nsession end clean=true\n",
         "filler\n".repeat(limit)
     );
-    let path = write_log(dir.path(), "oh-my-md.log", &body);
+    let path = write_log(dir.path(), "PaperMd.log", &body);
     assert!(body.len() > limit * 2);
     let tail = read_tail(&path, LOG_TAIL_READ_BYTES);
     assert!(tail.ends_with("session end clean=true\n"));
@@ -156,7 +156,7 @@ fn read_tail_keeps_the_first_line_when_the_read_starts_at_offset_zero() {
     let dir = tempfile::tempdir().unwrap();
     let body = "session start pid=1 version=0.0.1 mode=release\nsession end clean=true\n";
     assert!((body.len() as u64) < LOG_TAIL_READ_BYTES);
-    let path = write_log(dir.path(), "oh-my-md.log", body);
+    let path = write_log(dir.path(), "PaperMd.log", body);
     assert_eq!(read_tail(&path, LOG_TAIL_READ_BYTES), body);
 }
 
@@ -183,7 +183,7 @@ fn read_tail_keeps_a_complete_first_line_at_a_line_boundary() {
         "the premise: the boundary must land exactly on a line start"
     );
 
-    let path = write_log(dir.path(), "oh-my-md.log", &body);
+    let path = write_log(dir.path(), "PaperMd.log", &body);
     let tail = read_tail(&path, LOG_TAIL_READ_BYTES);
     assert_eq!(
         tail,
@@ -217,10 +217,10 @@ fn parse_markers_ignores_the_determination_lines() {
 #[test]
 fn newest_archive_is_lexicographically_last() {
     let dir = tempfile::tempdir().unwrap();
-    write_log(dir.path(), "oh-my-md_2026-01-01_00-00-00.log", "old");
-    write_log(dir.path(), "oh-my-md_2026-10-02_09-30-00.log", "new");
-    write_log(dir.path(), "oh-my-md.log", "active");
-    let found = newest_archive(dir.path(), "oh-my-md").unwrap();
+    write_log(dir.path(), "PaperMd_2026-01-01_00-00-00.log", "old");
+    write_log(dir.path(), "PaperMd_2026-10-02_09-30-00.log", "new");
+    write_log(dir.path(), "PaperMd.log", "active");
+    let found = newest_archive(dir.path(), "PaperMd").unwrap();
     assert!(found.to_string_lossy().contains("2026-10-02"));
 }
 
@@ -312,13 +312,13 @@ fn scan_reports_clean_for_the_real_quit_sequence() {
     let dir = tempfile::tempdir().unwrap();
     write_log(
         dir.path(),
-        "oh-my-md.log",
+        "PaperMd.log",
         "session start pid=1 version=0.0.1 mode=release\n\
          session exit intent=user\n\
          session end clean=true\n",
     );
     assert_eq!(
-        scan_previous_session(dir.path(), "oh-my-md", 0).outcome,
+        scan_previous_session(dir.path(), "PaperMd", 0).outcome,
         PreviousExit::Clean
     );
 }
@@ -331,12 +331,12 @@ fn scan_merges_a_split_session_across_the_rotation_boundary() {
     // see an unmatched end and could only answer "unknown".
     write_log(
         dir.path(),
-        "oh-my-md_2026-10-02_09-30-00.log",
+        "PaperMd_2026-10-02_09-30-00.log",
         "session start pid=1 version=0.0.1 mode=release\n",
     );
-    write_log(dir.path(), "oh-my-md.log", "session end clean=true\n");
+    write_log(dir.path(), "PaperMd.log", "session end clean=true\n");
     assert_eq!(
-        scan_previous_session(dir.path(), "oh-my-md", 0).outcome,
+        scan_previous_session(dir.path(), "PaperMd", 0).outcome,
         PreviousExit::Clean
     );
 }
@@ -346,16 +346,16 @@ fn scan_reports_abnormal_when_a_later_start_has_no_exit() {
     let dir = tempfile::tempdir().unwrap();
     write_log(
         dir.path(),
-        "oh-my-md_2026-10-02_09-30-00.log",
+        "PaperMd_2026-10-02_09-30-00.log",
         "session start pid=1 version=0.0.1 mode=release\n",
     );
     write_log(
         dir.path(),
-        "oh-my-md.log",
+        "PaperMd.log",
         "session end clean=true\nsession start pid=2 version=0.0.1 mode=release\n",
     );
     assert_eq!(
-        scan_previous_session(dir.path(), "oh-my-md", 0).outcome,
+        scan_previous_session(dir.path(), "PaperMd", 0).outcome,
         PreviousExit::Abnormal
     );
 }
@@ -372,12 +372,12 @@ fn scan_reports_abnormal_for_a_crash_after_a_clean_run() {
     let dir = tempfile::tempdir().unwrap();
     write_log(
         dir.path(),
-        "oh-my-md.log",
+        "PaperMd.log",
         "session start pid=1 version=0.0.1 mode=release\n\
          previous session exited cleanly\n",
     );
     assert_eq!(
-        scan_previous_session(dir.path(), "oh-my-md", 0).outcome,
+        scan_previous_session(dir.path(), "PaperMd", 0).outcome,
         PreviousExit::Abnormal
     );
 }
@@ -387,11 +387,11 @@ fn scan_reports_clean_when_the_last_start_is_followed_by_a_clean_end() {
     let dir = tempfile::tempdir().unwrap();
     write_log(
         dir.path(),
-        "oh-my-md.log",
+        "PaperMd.log",
         "session start pid=1 version=0.0.1 mode=release\nsession end clean=true\n",
     );
     assert_eq!(
-        scan_previous_session(dir.path(), "oh-my-md", 0).outcome,
+        scan_previous_session(dir.path(), "PaperMd", 0).outcome,
         PreviousExit::Clean
     );
 }
@@ -401,11 +401,11 @@ fn scan_reports_interrupted_for_an_intent_without_an_end() {
     let dir = tempfile::tempdir().unwrap();
     write_log(
         dir.path(),
-        "oh-my-md.log",
+        "PaperMd.log",
         "session start pid=1 version=0.0.1 mode=release\nsession exit intent=shutdown\n",
     );
     assert_eq!(
-        scan_previous_session(dir.path(), "oh-my-md", 0).outcome,
+        scan_previous_session(dir.path(), "PaperMd", 0).outcome,
         PreviousExit::Interrupted
     );
 }
@@ -413,9 +413,9 @@ fn scan_reports_interrupted_for_an_intent_without_an_end() {
 #[test]
 fn scan_reports_unknown_when_no_start_survives() {
     let dir = tempfile::tempdir().unwrap();
-    write_log(dir.path(), "oh-my-md.log", "session end clean=true\n");
+    write_log(dir.path(), "PaperMd.log", "session end clean=true\n");
     assert_eq!(
-        scan_previous_session(dir.path(), "oh-my-md", 0).outcome,
+        scan_previous_session(dir.path(), "PaperMd", 0).outcome,
         PreviousExit::Unknown
     );
 }
@@ -430,13 +430,13 @@ fn scan_retains_the_last_start_lines_pid_and_version() {
     let dir = tempfile::tempdir().unwrap();
     write_log(
         dir.path(),
-        "oh-my-md.log",
+        "PaperMd.log",
         "session start pid=1 version=0.0.1 mode=release\n\
          session end clean=true\n\
          session start pid=4242 version=9.9.9 mode=release\n\
          session end clean=true\n",
     );
-    let session = scan_previous_session(dir.path(), "oh-my-md", 0);
+    let session = scan_previous_session(dir.path(), "PaperMd", 0);
     assert_eq!(session.outcome, PreviousExit::Clean);
     assert_eq!(
         session.pid,
@@ -454,32 +454,32 @@ fn scan_reports_no_facts_when_the_start_line_carries_none() {
     let dir = tempfile::tempdir().unwrap();
     write_log(
         dir.path(),
-        "oh-my-md.log",
+        "PaperMd.log",
         "session start\nsession end clean=true\n",
     );
-    let session = scan_previous_session(dir.path(), "oh-my-md", 0);
+    let session = scan_previous_session(dir.path(), "PaperMd", 0);
     assert_eq!(session.outcome, PreviousExit::Clean);
     assert_eq!(session.pid, None);
     assert_eq!(session.version, None);
 }
 
 // The `Disabled` logging state hands the scanner an empty dir, and
-// `Path::new("").join("oh-my-md.log")` is *relative*: a naive scan would read
-// `./oh-my-md.log` from the process's working directory and report a
+// `Path::new("").join("PaperMd.log")` is *relative*: a naive scan would read
+// `./PaperMd.log` from the process's working directory and report a
 // determination sourced from a file this run never wrote. The scan target
 // list is `None` there, which is what makes the CWD unreachable.
 #[test]
 fn scan_has_no_targets_when_the_log_directory_is_empty() {
-    assert!(session_scan_files(Path::new(""), "oh-my-md").is_none());
+    assert!(session_scan_files(Path::new(""), "PaperMd").is_none());
     assert!(session_scan_files(Path::new("/tmp/logs"), "").is_none());
     assert_eq!(
-        scan_previous_session(Path::new(""), "oh-my-md", 0).outcome,
+        scan_previous_session(Path::new(""), "PaperMd", 0).outcome,
         PreviousExit::Unknown
     );
 
     let dir = tempfile::tempdir().unwrap();
-    let targets = session_scan_files(dir.path(), "oh-my-md").unwrap();
-    assert_eq!(targets, vec![dir.path().join("oh-my-md.log")]);
+    let targets = session_scan_files(dir.path(), "PaperMd").unwrap();
+    assert_eq!(targets, vec![dir.path().join("PaperMd.log")]);
 }
 
 // The destination is a three-state enum, and Task 12 prints its `kind` in

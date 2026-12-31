@@ -33,6 +33,34 @@ export function isEffectiveHeading(node: SyntaxNode): boolean {
   return /^ATXHeading[1-6]$/.test(node.name)
 }
 
+export interface HeadingAttributes {
+  /** Leading horizontal whitespace belongs to the hidden suffix. */
+  readonly from: number
+  readonly to: number
+  readonly text: string
+}
+
+/** Read only a completed metadata suffix owned by a parsed heading. */
+export function headingAttributes(node: SyntaxNode, source: MarkdownSlice): HeadingAttributes | null {
+  if (!isEffectiveHeading(node)) return null
+  let to = node.to
+  for (const mark of node.getChildren("HeaderMark")) {
+    if (mark.from > node.from) to = Math.min(to, mark.from)
+  }
+  const raw = source.sliceString(node.from, to)
+  const suffix = /[ \t]+\{([^{}\r\n]+)\}[ \t\r\n]*$/.exec(raw)
+  if (!suffix) return null
+  const text = suffix[1]
+  const tokens = /^(?:[#.][^\s{}"'=]+|unnumbered|[A-Za-z][\w-]*=(?:"[^"\r\n]*"|'[^'\r\n]*'|[^\s{}"']+))(?:[ \t]+(?:[#.][^\s{}"'=]+|unnumbered|[A-Za-z][\w-]*=(?:"[^"\r\n]*"|'[^'\r\n]*'|[^\s{}"']+)))*[ \t]*$/
+  if (!tokens.test(text)) return null
+  const from = node.from + suffix.index
+  const open = from + suffix[0].indexOf("{")
+  // Code, escaped braces and other inline constructs keep their own visible text.
+  const owner = node.resolveInner(open, 1)
+  if (owner !== node && (owner.from !== node.from || owner.to !== node.to || owner.name !== node.name)) return null
+  return { from, to: node.from + raw.trimEnd().length, text }
+}
+
 /**
  * Visible plain text of a heading node, shared by the document outline,
  * anchor navigation, and HTML export heading IDs.
@@ -41,7 +69,7 @@ export function headingPlainText(
   node: SyntaxNode,
   source: MarkdownSlice | MarkdownReferenceContext,
 ): string {
-  return visibleInlineText(source, node, node.from, node.to)
+  return visibleInlineText(source, node, node.from, headingAttributes(node, source)?.from ?? node.to)
     .replace(HEADING_LINE_BREAK_RE, " ")
     .trim()
 }

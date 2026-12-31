@@ -1,20 +1,19 @@
+// Modified for PaperMd from oh-my-md (Apache-2.0). See NOTICE.
+import { InterfaceZoomControl } from "./InterfaceZoomControl"
 import { useRef, useState, type KeyboardEvent } from "react"
-import { Activity, FileOutput, SlidersHorizontal, Type, X } from "lucide-react"
+import { Activity, FileOutput, Info, SlidersHorizontal, Type, TextInitial, X } from "lucide-react"
+import { AboutContent } from "./AboutContent"
 import { Dialog } from "./Dialog"
 import {
   DEFAULT_SETTINGS,
-  FONT_SIZE_MAX,
-  FONT_SIZE_MIN,
-  LINE_HEIGHT_PRESETS,
   sanitizeSettings,
   type DefaultEditorMode,
-  type TabSize,
   type UserSettings,
 } from "./settings"
 import { localeOptions, useT, type StoredLocale } from "./i18n"
 import type { LogStateView } from "./logging"
 import { ExportSettingsSection } from "./ExportSettingsSection"
-import { FontFamilyPicker } from "./FontFamilyPicker"
+import { TypographySettingsSection } from "./TypographySettingsSection"
 import {
   SettingsRow,
   SettingsSegmented,
@@ -26,26 +25,28 @@ import {
   loggingStatusKind,
   type LoggingStatusKind,
 } from "./SettingsDiagnosticsSection"
-import { SettingsUpdatesSection } from "./SettingsUpdatesSection"
-import type { UpdateUiStatus } from "./updateCoordinator"
 
 export { loggingStatusKind, type LoggingStatusKind }
 
-export type SettingsCategory = "general" | "editor" | "export" | "diagnostics"
+export type SettingsCategory = "general" | "editor" | "typography" | "export" | "diagnostics" | "about"
 
 const CATEGORIES: ReadonlyArray<{
   readonly id: SettingsCategory
   readonly labelKey:
     | "settings.section.general"
     | "settings.section.editor"
+    | "settings.section.typography"
     | "settings.section.export"
     | "settings.section.logging"
+    | "settings.section.about"
   readonly icon: typeof SlidersHorizontal
 }> = [
   { id: "general", labelKey: "settings.section.general", icon: SlidersHorizontal },
   { id: "editor", labelKey: "settings.section.editor", icon: Type },
+  { id: "typography", labelKey: "settings.section.typography", icon: TextInitial },
   { id: "export", labelKey: "settings.section.export", icon: FileOutput },
   { id: "diagnostics", labelKey: "settings.section.logging", icon: Activity },
+  { id: "about", labelKey: "settings.section.about", icon: Info },
 ]
 
 export interface SettingsModalProps {
@@ -60,24 +61,20 @@ export interface SettingsModalProps {
   openUrl?: (url: string) => void
   /** Restart to apply a logging preference that only takes effect at startup. */
   onRestartToApplyLogging?: () => void
-  /** Reads the running application version string for the Updates section. */
   getAppVersion?: () => Promise<string>
-  /** Live process/UI status of the update coordinator (checking / lastCheckedAtMs). */
-  updateStatus?: UpdateUiStatus
-  /** Trigger a manual update check from Settings. */
-  onCheckForUpdates?: () => void
+  getAppBuildDate?: () => Promise<string>
 }
 
 export function SettingsModal(props: SettingsModalProps) {
   const {
     isOpen, settings, onSave, onClose, listSystemFonts, logState, openUrl,
-    onRestartToApplyLogging, getAppVersion, updateStatus, onCheckForUpdates,
+    onRestartToApplyLogging, getAppVersion, getAppBuildDate,
   } = props
   const t = useT()
   const [activeCategory, setActiveCategory] = useState<SettingsCategory>("general")
   // System font families: fetched once on the first picker open, then cached
   // (undefined = never requested, null = enumeration failed, array = loaded).
-  // The picker stays mounted while the modal is open, so open/close reuses it.
+  // The modal owns the cache so category and element switches reuse the result.
   const fontFamiliesCacheRef = useRef<string[] | null | undefined>(undefined)
   const [fontFamilies, setFontFamilies] = useState<string[] | null>([])
   const [fontFamiliesLoading, setFontFamiliesLoading] = useState(false)
@@ -124,11 +121,6 @@ export function SettingsModal(props: SettingsModalProps) {
   const defaultModeOptions: ReadonlyArray<{ readonly value: DefaultEditorMode; readonly label: string }> = [
     { value: "live", label: t("settings.mode.live") },
     { value: "source", label: t("settings.mode.source") },
-  ]
-
-  const tabSizeOptions: ReadonlyArray<{ readonly value: TabSize; readonly label: string }> = [
-    { value: 2, label: t("settings.tabSize.twoSpaces") },
-    { value: 4, label: t("settings.tabSize.fourSpaces") },
   ]
 
   return (
@@ -183,6 +175,7 @@ export function SettingsModal(props: SettingsModalProps) {
         </div>
 
         <div
+          key={activeCategory}
           className="settings-content"
           role="tabpanel"
           id={`settings-panel-${activeCategory}`}
@@ -203,8 +196,9 @@ export function SettingsModal(props: SettingsModalProps) {
                 />
               </div>
 
-              <h4 className="settings-subheading">{t("settings.section.language")}</h4>
+              <h4 className="settings-subheading">{t("settings.section.interface")}</h4>
               <div className="settings-card">
+                <InterfaceZoomControl />
                 <SettingsRow
                   htmlFor="setting-locale"
                   label={t("settings.section.language")}
@@ -237,88 +231,18 @@ export function SettingsModal(props: SettingsModalProps) {
                   )}
                 />
               </div>
-
-              <SettingsUpdatesSection
-                settings={settings}
-                onUpdate={update}
-                getAppVersion={getAppVersion}
-                updateStatus={updateStatus}
-                onCheckForUpdates={onCheckForUpdates}
-              />
             </div>
+          ) : null}
+
+          {activeCategory === "typography" ? (
+            <TypographySettingsSection settings={settings} onUpdate={update}
+              fontFamilies={fontFamilies} fontFamiliesLoading={fontFamiliesLoading}
+              onFontPickerOpen={handleFontPickerOpen} />
           ) : null}
 
           {activeCategory === "editor" ? (
             <div className="settings-section">
               <h3 className="settings-section-title">{t("settings.section.editor")}</h3>
-
-              <h4 className="settings-subheading">{t("settings.editor.group.typography")}</h4>
-              <div className="settings-card">
-                <SettingsRow
-                  htmlFor="setting-font-family"
-                  label={t("settings.label.fontFamily")}
-                  control={(
-                    <FontFamilyPicker
-                      value={settings.fontFamily}
-                      families={fontFamilies}
-                      loading={fontFamiliesLoading}
-                      onOpen={handleFontPickerOpen}
-                      onSelect={cssValue => update({ fontFamily: cssValue })}
-                    />
-                  )}
-                />
-
-                <SettingsRow
-                  htmlFor="setting-font-size"
-                  label={t("settings.label.fontSize")}
-                  control={(
-                    <div className="settings-field-group">
-                      <input
-                        id="setting-font-size"
-                        type="number"
-                        min={FONT_SIZE_MIN}
-                        max={FONT_SIZE_MAX}
-                        className="settings-input settings-input-number"
-                        value={settings.fontSize}
-                        onChange={e => update({ fontSize: Number(e.target.value) })}
-                      />
-                      <span className="settings-unit">{t("settings.unit.px")}</span>
-                    </div>
-                  )}
-                />
-
-                <SettingsRow
-                  htmlFor="setting-line-height"
-                  label={t("settings.label.lineHeight")}
-                  control={(
-                    <select
-                      id="setting-line-height"
-                      className="settings-select"
-                      value={settings.lineHeight}
-                      onChange={e => update({ lineHeight: Number(e.target.value) })}
-                    >
-                      {LINE_HEIGHT_PRESETS.map(preset => (
-                        <option key={preset.value} value={preset.value}>
-                          {t(preset.labelKey)}
-                        </option>
-                      ))}
-                    </select>
-                  )}
-                />
-
-                <SettingsRow
-                  labelId="setting-tab-size-label"
-                  label={t("settings.label.tabSize")}
-                  control={(
-                    <SettingsSegmented
-                      labelledBy="setting-tab-size-label"
-                      value={settings.tabSize}
-                      options={tabSizeOptions}
-                      onChange={tabSize => update({ tabSize })}
-                    />
-                  )}
-                />
-              </div>
 
               <h4 className="settings-subheading">{t("settings.editor.group.writing")}</h4>
               <div className="settings-card">
@@ -383,6 +307,10 @@ export function SettingsModal(props: SettingsModalProps) {
             <ExportSettingsSection settings={settings} onUpdate={update} />
           ) : null}
 
+          {activeCategory === "about" ? (
+            <AboutContent getAppVersion={getAppVersion} getAppBuildDate={getAppBuildDate} openUrl={openUrl} />
+          ) : null}
+
           {activeCategory === "diagnostics" ? (
             <SettingsDiagnosticsSection
               settings={settings}
@@ -396,13 +324,15 @@ export function SettingsModal(props: SettingsModalProps) {
       </div>
 
       <div className="settings-footer">
-        <button
-          type="button"
-          className="settings-btn settings-btn-secondary"
-          onClick={() => onSave(DEFAULT_SETTINGS)}
-        >
-          {t("settings.button.reset")}
-        </button>
+        {activeCategory !== "about" && (
+          <button
+            type="button"
+            className="settings-btn settings-btn-secondary"
+            onClick={() => onSave(DEFAULT_SETTINGS)}
+          >
+            {t("settings.button.reset")}
+          </button>
+        )}
         <button
           type="button"
           className="settings-btn settings-btn-primary"

@@ -1,3 +1,5 @@
+// This suite isolates live-decoration scheduling; equation-worker behavior has its own tests.
+vi.mock("../src/math/extension", () => ({ equationExtension: [] }))
 import { afterEach, describe, expect, it, vi } from "vitest"
 import {
   EditorState,

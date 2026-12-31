@@ -1,5 +1,9 @@
 # Logging and Diagnostics Design
 
+> PaperMd uses the log stem `PaperMd` and identifier `local.papermd.desktop`.
+> The examples and incident records below refer to the upstream build.
+> See [the local guide](../../guides/troubleshooting-en.md) for installed paths.
+
 **Date:** 2026-10-03
 
 **Status:** Implemented on the logging branch; packaged-platform QA remains pending

@@ -10,7 +10,7 @@ Desktop registers `defaultKeymap` before `editorExtensions()`, and `@codemirror/
 - **Formatting bindings use `Prec.high`:** `markdownKeymap` must outrank the host's earlier `defaultKeymap` for collisions such as `Mod-i` and `Mod-Shift-k`. Do not lower it to default precedence.
 - **All structural `Enter`, `Tab`/`Shift-Tab`, and empty top-level list `Backspace` bindings must use `Prec.highest`.** `Prec.high` is only sufficient where nothing upstream competes (`autoPair` Backspace, `blockMotionKeymap`, `caretClampKeymap`).
 - **Registration & fallthrough order in `editorExtensions()`:**
-  `tableKeymap` → `codeLineKeymap` → `codeIndentKeymap` → `fenceKeymap` → `quoteKeymap` → `listKeymap`.
+  `tableKeymap` → `codeLineKeymap` → `codeIndentKeymap` → `fenceKeymap` → `quoteKeymap` → `listKeymap` → `compactEditingKeymap`.
 - **Mutual exclusion (`test/enter-ownership.test.ts`, `test/tableKeymapWiring.test.ts`):**
   - `tableKeymap` claims `Tab` / `Shift-Tab` / `Enter` / `Shift-Enter` / `Mod-Enter` **only** inside a `Table` node (or `unresolvedTableRowSpec` for `Tab`/`Shift-Tab` when the syntax tree has not yet reached a pipe row). At cell `(0, 0)`, `Shift-Tab` returns `true` without dispatching so focus stays in the editor (while `readOnly` still returns `false`).
   - `continueCodeLine` claims non-fence content lines inside `FencedCode` (`codeExitBlankLineField` tracks whether the trailing blank line before a closing fence was just inserted by Enter and removes only that generated line on exit; copies block prefix + content indent; expands `{|}` into three lines keeping existing `}`). `outdentCodeLine` strips a single `\t` or 1–2 spaces and consumes `Shift-Tab` at 0 indent (while `readOnly` returns `false`).
@@ -46,4 +46,5 @@ Desktop registers `defaultKeymap` before `editorExtensions()`, and `@codemirror/
 ## Related Guides & Verification
 
 - For `tableKeymap.ts`, also read [the table contracts](../tables/AGENTS.md); table navigation crosses this directory boundary.
+- Compact prose commands live in `../compact/commands.ts` and fall through outside enabled Live prose. Table exit shares its paragraph boundary plan so typing into the new input row cannot become another table row. Repeated Enter in that input row is a no-op; structural list/quote/code exits keep priority.
 - Follow [engine verification](../../AGENTS.md#testing). Exercise ownership/fallthrough with the assembled extension order (`enter-ownership.test.ts`, `tableKeymapWiring.test.ts`), formatting through a mounted `EditorView` (`formatView.test.ts`) for keymap precedence and history grouping, and incomplete-tree fail-closed behavior with a detached state (`formatInline.test.ts`).

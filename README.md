@@ -1,3 +1,29 @@
+<img src="apps/desktop/src/assets/app-icon.png" width="86" alt="PaperMd icon" />
+
+# PaperMd
+
+[简体中文](README-zh.md) · [Feature guide](docs/guides/papermd.md) · [Example document](docs/guides/sample) · [Windows handoff](docs/guides/windows-x64-handoff.md) · [Issue #1](https://github.com/Tinkerzyx/papermd/issues/1)
+
+PaperMd is an independently maintained desktop Markdown editor for academic writing, developed with assistance from Codex. The baseline `papermd-baseline-0.1.10` preserves the shared engine, desktop shell, native integrations, tests, design notes and artwork.
+
+- Write in Source or Live, hide empty separators without deleting them and review marked additions.
+- Render MathJax in tables and text, number equations, figures and tables by chapter, and follow cross-references or preview an equation on hover.
+- Set Chinese and Western fonts, point sizes, paragraph spacing, line spacing and grid alignment independently of interface zoom.
+- Export to Word with editable equations, native numbering and references, captioned images and three-line tables. PDF, HTML and PNG also use the typesetting settings.
+
+**Platform status.** The local Apple silicon macOS app has been built and exercised. Windows x64 uses this same source tree. Real-device installation, font metrics and desktop Word results are tracked in [issue #1](https://github.com/Tinkerzyx/papermd/issues/1). Linux support is inherited and has not been independently certified for this derivative.
+
+## Development
+
+Follow the [setup guide](CONTRIBUTING.md) and [repository instructions](AGENTS.md). From the repository root run `pnpm install --frozen-lockfile`, then `pnpm dev` or `pnpm verify`. Work on a topic branch, test macOS and Windows and submit a PR against `Tinkerzyx/papermd:main`. Never include real manuscripts or raw diagnostics in public reports.
+
+## Attribution
+
+Derived from [Zuixi/oh-my-md](https://github.com/Zuixi/oh-my-md) at `ef82285`. Copyright 2026 oh-my-md contributors. See [NOTICE](NOTICE), [Apache 2.0](LICENSE), [third-party notices](THIRD_PARTY_NOTICES.md) and the [Apple silicon dependency inventory](apps/desktop/DEPENDENCY_LICENSES.txt). PaperMd has a separate application ID and no upstream updater.
+
+<details>
+<summary>Archived upstream documentation and download links for oh-my-md</summary>
+
 <div align="center">
   <img src="docs/images/logo.png" width="110" alt="oh-my-md app icon" />
 
@@ -166,6 +192,8 @@ Create a native package for the current host with `pnpm --filter @omd/desktop ta
 
 ## Keyboard shortcuts
 
+Use `⌘+` or `⌘=` to zoom in, `⌘−` to zoom out and `⌘0` to reset. The status bar and Preferences → General offer 75–200% zoom. Your last choice is saved independently of document typography and exports.
+
 Formatting sits on familiar keys (`⌘B`, `⌘I`, `⌘1`–`⌘6`, …), and every command is reachable from the command palette (`⇧⌘P`) — nothing to memorize. See the [full shortcut reference](./docs/guides/keyboard-shortcuts-en.md). Windows and Linux use the corresponding Ctrl-based shortcuts.
 
 ## Documentation
@@ -202,3 +230,5 @@ Built on excellent open source: [CodeMirror 6](https://codemirror.net/) and [Lez
 ## License
 
 [Apache-2.0](./LICENSE)
+
+</details>

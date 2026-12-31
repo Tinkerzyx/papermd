@@ -6,6 +6,7 @@ import type { DocumentStore } from "./documentStore"
 
 export const OUTLINE_HOVER_OPEN_MS = 180
 export const OUTLINE_HOVER_CLOSE_MS = 120
+export const OUTLINE_HOVER_BUTTON_LEAVE_MS = 400
 
 const EMPTY_OUTLINE: readonly OutlineItem[] = []
 
@@ -26,7 +27,8 @@ export interface OutlineController {
   readonly setPanelOpen: (open: boolean) => void
   readonly invalidate: (tabId: number) => void
   readonly openHoverPreview: () => void
-  readonly scheduleHoverClose: () => void
+  readonly scheduleHoverClose: (delay?: number) => void
+  readonly keepHoverOpen: () => void
   readonly closeHover: () => void
   readonly dispose: () => void
   readonly reset: () => void
@@ -225,6 +227,7 @@ export function createOutlineController(input: {
     openHoverPreview: () => {
       if (panelOpen) return
       cancelHoverTimer()
+      if (hoverOpen) return
       hoverTimer = window.setTimeout(() => {
         hoverTimer = null
         documentIndex.ensureIndexed(store.getWorkspace().activeId)
@@ -232,12 +235,13 @@ export function createOutlineController(input: {
         setHoverOpen(true)
       }, OUTLINE_HOVER_OPEN_MS)
     },
-    scheduleHoverClose: () => {
+    keepHoverOpen: cancelHoverTimer,
+    scheduleHoverClose: (delay = OUTLINE_HOVER_CLOSE_MS) => {
       cancelHoverTimer()
       hoverTimer = window.setTimeout(() => {
         hoverTimer = null
         setHoverOpen(false)
-      }, OUTLINE_HOVER_CLOSE_MS)
+      }, delay)
     },
     closeHover: () => {
       cancelHoverTimer()

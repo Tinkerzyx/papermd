@@ -11,7 +11,7 @@ fn directory_state(dir: &Path) -> LogState {
     LogState {
         degraded: false,
         dir: dir.to_path_buf(),
-        file_stem: "oh-my-md".to_string(),
+        file_stem: "PaperMd".to_string(),
         destination: LogDestination::Directory,
         level: log::LevelFilter::Info,
     }
@@ -179,10 +179,10 @@ fn json_entry(entries: &[(String, Vec<u8>)], name: &str) -> serde_json::Value {
 /// §3.8's layout, as the closed set the writer must produce. A new entry is
 /// a deliberate change: it has to be added here *and* to the spec.
 const BUNDLE_ENTRIES: [&str; 8] = [
+    "PaperMd.log",
     "diagnostics.txt",
     "environment.txt",
     "manifest.json",
-    "oh-my-md.log",
     "os.txt",
     "session.json",
     "settings.json",
@@ -191,7 +191,7 @@ const BUNDLE_ENTRIES: [&str; 8] = [
 
 #[test]
 fn bundle_entries_are_a_closed_set() {
-    let fixture = Fixture::new(&[("oh-my-md.log", "session end clean=true\n")]);
+    let fixture = Fixture::new(&[("PaperMd.log", "session end clean=true\n")]);
     let entries = fixture.write(PreviousExit::Clean, false);
     let names: Vec<&str> = entries.iter().map(|(name, _)| name.as_str()).collect();
     assert_eq!(
@@ -208,7 +208,7 @@ fn bundle_entries_are_a_closed_set() {
 fn bundle_manifest_hashes_the_redacted_bytes_it_lists() {
     let fixture = Fixture::new(&[]);
     let line = format!("opened {}/notes/a.md\n", fixture.home);
-    fixture.log("oh-my-md.log", &line);
+    fixture.log("PaperMd.log", &line);
     let entries = fixture.write(PreviousExit::Clean, false);
 
     let manifest = json_entry(&entries, "manifest.json");
@@ -246,12 +246,12 @@ fn bundle_manifest_hashes_the_redacted_bytes_it_lists() {
 
     // The hash is of the *redacted* bytes, which is what makes it
     // checkable by whoever receives the bundle.
-    assert!(!text_entry(&entries, "oh-my-md.log").contains(&fixture.home));
+    assert!(!text_entry(&entries, "PaperMd.log").contains(&fixture.home));
 }
 
 #[test]
 fn bundle_manifest_carries_the_documented_shape_and_the_determination() {
-    let fixture = Fixture::new(&[("oh-my-md.log", "session end clean=true\n")]);
+    let fixture = Fixture::new(&[("PaperMd.log", "session end clean=true\n")]);
     let entries = fixture.write(PreviousExit::Abnormal, false);
     let manifest = json_entry(&entries, "manifest.json");
 
@@ -371,10 +371,10 @@ fn bundle_reports_the_level_resolved_at_install_not_a_later_setting_change() {
 #[test]
 fn bundle_manifest_carries_the_previous_session_pid_and_version() {
     let fixture = Fixture::new(&[(
-        "oh-my-md.log",
+        "PaperMd.log",
         "session start pid=4242 version=9.9.9 mode=release\n",
     )]);
-    let session = crate::logging::scan_previous_session(&fixture.logs, "oh-my-md", 0);
+    let session = crate::logging::scan_previous_session(&fixture.logs, "PaperMd", 0);
     assert_eq!(session.outcome, PreviousExit::Abnormal);
     assert_eq!(session.pid, Some(4242));
     assert_eq!(session.version.as_deref(), Some("9.9.9"));
@@ -509,13 +509,13 @@ fn bundle_with_the_opt_in_keeps_field_paths_and_still_strips_secrets() {
         "save begin {} GITHUB_TOKEN=ghp_secret\n",
         crate::logging::path_field(Path::new("/Volumes/Vault/Client Work/a.md"))
     );
-    fixture.log("oh-my-md.log", &line);
+    fixture.log("PaperMd.log", &line);
 
-    let collapsed = text_entry(&fixture.write(PreviousExit::Clean, false), "oh-my-md.log");
+    let collapsed = text_entry(&fixture.write(PreviousExit::Clean, false), "PaperMd.log");
     assert!(!collapsed.contains("Vault"), "{collapsed}");
     assert!(!collapsed.contains("ghp_secret"), "{collapsed}");
 
-    let full = text_entry(&fixture.write(PreviousExit::Clean, true), "oh-my-md.log");
+    let full = text_entry(&fixture.write(PreviousExit::Clean, true), "PaperMd.log");
     assert!(
         full.contains("/Volumes/Vault/Client Work/a.md"),
         "the opt-in exists to make the bundle diagnosable: {full}"
@@ -559,10 +559,10 @@ fn export_diagnostics_collects_only_the_resolved_stem_and_redacts_it() {
         "opened {}/notes/a.md asset file:///{}/notes/a.png",
         fixture.home, fixture.home
     );
-    fixture.log("oh-my-md.log", &contents);
+    fixture.log("PaperMd.log", &contents);
     // A rotation archive is this writer's own file and ships too.
     fixture.log(
-        "oh-my-md_2026-10-01_09-30-00.log",
+        "PaperMd_2026-10-01_09-30-00.log",
         "session end clean=true\n",
     );
     // Foreign logs in the same directory, and one that merely shares the
@@ -572,19 +572,19 @@ fn export_diagnostics_collects_only_the_resolved_stem_and_redacts_it() {
         "other-app_2026-01-01_00-00-00.log",
         "SECRET=ghp_foreign_other\n",
     );
-    fixture.log("oh-my-md-notes.log", "SECRET=ghp_foreign_prefix\n");
+    fixture.log("PaperMd-notes.log", "SECRET=ghp_foreign_prefix\n");
 
     let entries = fixture.write(PreviousExit::Clean, false);
     let names: Vec<&str> = entries.iter().map(|(name, _)| name.as_str()).collect();
-    assert!(names.contains(&"oh-my-md.log"), "{names:?}");
+    assert!(names.contains(&"PaperMd.log"), "{names:?}");
     assert!(
-        names.contains(&"oh-my-md_2026-10-01_09-30-00.log"),
+        names.contains(&"PaperMd_2026-10-01_09-30-00.log"),
         "a rotation archive belongs to the same writer: {names:?}"
     );
     for foreign in [
         "app.log",
         "other-app_2026-01-01_00-00-00.log",
-        "oh-my-md-notes.log",
+        "PaperMd-notes.log",
     ] {
         assert!(
             !names.contains(&foreign),
@@ -607,21 +607,21 @@ fn export_diagnostics_collects_only_the_resolved_stem_and_redacts_it() {
     // application's must both stay out while this run's pid-suffixed stem
     // ships.
     fixture.log(
-        "oh-my-md-1234.log",
+        "PaperMd-1234.log",
         "session start pid=1234 version=0.0.1 mode=release\n",
     );
-    fixture.log("oh-my-md-9999.log", "SECRET=ghp_other_instance\n");
+    fixture.log("PaperMd-9999.log", "SECRET=ghp_other_instance\n");
     let fallback = LogState {
         degraded: true,
         dir: fixture.logs.clone(),
-        file_stem: "oh-my-md-1234".to_string(),
+        file_stem: "PaperMd-1234".to_string(),
         destination: LogDestination::Fallback,
         level: log::LevelFilter::Info,
     };
     let entries = fixture.write_state(&fallback, PreviousExit::Clean, false, "{}", "{}");
     let names: Vec<&str> = entries.iter().map(|(name, _)| name.as_str()).collect();
-    assert!(names.contains(&"oh-my-md-1234.log"), "{names:?}");
-    for foreign in ["oh-my-md-9999.log", "app.log", "oh-my-md.log"] {
+    assert!(names.contains(&"PaperMd-1234.log"), "{names:?}");
+    for foreign in ["PaperMd-9999.log", "app.log", "PaperMd.log"] {
         assert!(
             !names.contains(&foreign),
             "the fallback directory is shared; {foreign} must not ship: {names:?}"
@@ -639,9 +639,9 @@ fn export_diagnostics_collects_only_the_resolved_stem_and_redacts_it() {
 #[test]
 fn a_corrupt_log_does_not_abort_the_bundle() {
     let fixture = Fixture::new(&[]);
-    fixture.log("oh-my-md.log", "save ok path=<home>/a.md\n");
+    fixture.log("PaperMd.log", "save ok path=<home>/a.md\n");
     std::fs::write(
-        fixture.logs.join("oh-my-md_2026-01-01_00-00-00.log"),
+        fixture.logs.join("PaperMd_2026-01-01_00-00-00.log"),
         [0xff, 0xfe, 0x00],
     )
     .unwrap();
@@ -649,10 +649,10 @@ fn a_corrupt_log_does_not_abort_the_bundle() {
     let entries = fixture.write(PreviousExit::Clean, false);
     let names: Vec<&str> = entries.iter().map(|(name, _)| name.as_str()).collect();
     assert!(
-        names.contains(&"oh-my-md.log"),
+        names.contains(&"PaperMd.log"),
         "the readable log must still ship: {names:?}"
     );
-    let readable = text_entry(&entries, "oh-my-md.log");
+    let readable = text_entry(&entries, "PaperMd.log");
     assert!(readable.contains("save ok"), "{readable}");
 
     let manifest = json_entry(&entries, "manifest.json");
@@ -664,12 +664,12 @@ fn a_corrupt_log_does_not_abort_the_bundle() {
 
     // A path that cannot be read as a file at all (a directory carrying the
     // archive's name) is reported in the manifest instead of aborting.
-    std::fs::create_dir(fixture.logs.join("oh-my-md_2026-01-03_00-00-00.log")).unwrap();
+    std::fs::create_dir(fixture.logs.join("PaperMd_2026-01-03_00-00-00.log")).unwrap();
     let entries = fixture.write(PreviousExit::Clean, false);
     let manifest = json_entry(&entries, "manifest.json");
     let skipped = manifest["skipped_logs"].as_array().unwrap();
     assert_eq!(skipped.len(), 1, "{manifest}");
-    assert_eq!(skipped[0]["name"], "oh-my-md_2026-01-03_00-00-00.log");
+    assert_eq!(skipped[0]["name"], "PaperMd_2026-01-03_00-00-00.log");
     assert!(
         skipped[0]["reason"]
             .as_str()
@@ -677,7 +677,7 @@ fn a_corrupt_log_does_not_abort_the_bundle() {
         "{manifest}"
     );
     // The readable log is still there beside the report.
-    assert!(text_entry(&entries, "oh-my-md.log").contains("save ok"));
+    assert!(text_entry(&entries, "PaperMd.log").contains("save ok"));
 }
 
 // The stem prefix alone matched `{stem}-notes.log`-style neighbours; in the
@@ -686,28 +686,28 @@ fn a_corrupt_log_does_not_abort_the_bundle() {
 #[test]
 fn only_the_writers_own_log_names_are_collected() {
     let fixture = Fixture::new(&[]);
-    fixture.log("oh-my-md.log", "current\n");
-    fixture.log("oh-my-md_2026-10-01_09-30-00.log", "archive\n");
+    fixture.log("PaperMd.log", "current\n");
+    fixture.log("PaperMd_2026-10-01_09-30-00.log", "archive\n");
     for foreign in [
-        "oh-my-md_notes.log",
-        "oh-my-md_backup.log",
-        "oh-my-md_2026-10-01.log",
-        "oh-my-md_2026-10-01_09-30-00.bak",
+        "PaperMd_notes.log",
+        "PaperMd_backup.log",
+        "PaperMd_2026-10-01.log",
+        "PaperMd_2026-10-01_09-30-00.bak",
     ] {
         fixture.log(foreign, "PRIVATE_FOREIGN\n");
     }
 
     let entries = fixture.write(PreviousExit::Clean, false);
     let names: Vec<&str> = entries.iter().map(|(name, _)| name.as_str()).collect();
-    assert!(names.contains(&"oh-my-md.log"), "{names:?}");
+    assert!(names.contains(&"PaperMd.log"), "{names:?}");
     assert!(
-        names.contains(&"oh-my-md_2026-10-01_09-30-00.log"),
+        names.contains(&"PaperMd_2026-10-01_09-30-00.log"),
         "{names:?}"
     );
     for foreign in [
-        "oh-my-md_notes.log",
-        "oh-my-md_backup.log",
-        "oh-my-md_2026-10-01.log",
+        "PaperMd_notes.log",
+        "PaperMd_backup.log",
+        "PaperMd_2026-10-01.log",
     ] {
         assert!(
             !names.contains(&foreign),

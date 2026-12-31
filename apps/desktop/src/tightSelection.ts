@@ -373,27 +373,25 @@ function tightRectanglesForRange(
       }
     if (horizontal.length == 0)
       addSpan(start, from == null, end, to == null, view.textDirection)
-    // Modification C: coordsAtPos returns glyph metrics (textHeight). When
-    // CSS line-height > 1 the line box is taller, so per-line markers leave
-    // visible gaps between rows. Snap the vertical span outward onto the row
-    // boxes of the line's own block, taken from CodeMirror's height map, so
-    // each touched row fills its line box and adjacent rows abut — matching
-    // mainstream editors — while Modification A keeps horizontal clamps tight
-    // to text. Outward snap (not mid-line expand) also preserves empty-line
-    // spans whose before-side start coord sits on the previous row.
-    //
-    // A document-wide grid does not work here: this editor's line boxes are
-    // not uniform (headings are 1.25-1.8em, block widgets are arbitrary), so
-    // `defaultLineHeight` is a default rather than a row pitch. Clamping into
-    // the block also bounds the worst case — an imprecise snap can only ever
-    // over-paint inside the same block, never onto a neighbouring document
-    // line. Exact same-visual-row selections skip this estimate above.
+    // Modification C: expand multirow selection to the owning line's row
+    // boxes. Body and heading rules override the editor's inherited pitch;
+    // estimating their row count with defaultLineHeight creates false rows
+    // and makes selection edges drift into neighbouring visual rows.
+    // Keep the block clamp for widgets and paragraph padding.
     if (snapRows && top < bottom) {
       let blockTop = docTop + line.block.top, blockBottom = blockTop + line.block.height
-      // Rows within one block are equal-height, so the block's own height
-      // divides evenly; defaultLineHeight only estimates how many there are.
-      let rows = Math.max(1, Math.round(line.block.height / view.defaultLineHeight))
-      let rowHeight = line.block.height / rows
+      const node = view.domAtPos(line.block.from).node
+      const element = node.nodeType === Node.ELEMENT_NODE ? node as Element : node.parentElement
+      const lineElement = element?.closest('.cm-line')
+      const lineStyle = lineElement ? window.getComputedStyle(lineElement) : null
+      const measuredPitch = lineStyle ? parseFloat(lineStyle.lineHeight) : NaN
+      const pitch = measuredPitch > 0 ? measuredPitch : view.defaultLineHeight
+      // Paragraph gaps surround the text rows; they never count as selection rows.
+      blockTop += parseFloat(lineStyle?.paddingTop ?? '0') || 0
+      blockBottom -= parseFloat(lineStyle?.paddingBottom ?? '0') || 0
+      const textHeight = Math.max(0, blockBottom - blockTop)
+      let rows = Math.max(1, Math.round(textHeight / pitch))
+      let rowHeight = textHeight / rows
       top = Math.max(blockTop, blockTop + Math.floor((top - blockTop) / rowHeight + SNAP_EPSILON) * rowHeight)
       bottom = Math.min(blockBottom, blockTop + Math.ceil((bottom - blockTop) / rowHeight - SNAP_EPSILON) * rowHeight)
       if (bottom <= top)
@@ -437,7 +435,7 @@ const cursorLayer = layer({
     let confChange = configChanged(update)
     if (confChange)
       setBlinkRate(update.state, dom)
-    return update.docChanged || update.selectionSet || confChange
+    return update.docChanged || update.selectionSet || update.geometryChanged || confChange
   },
   mount(dom, view) {
     setBlinkRate(view.state, dom)
@@ -463,7 +461,7 @@ const tightSelectionLayer = layer({
   above: false,
   markers: tightSelectionMarkers,
   update(update) {
-    return update.docChanged || update.selectionSet || update.viewportChanged || configChanged(update)
+    return update.docChanged || update.selectionSet || update.viewportChanged || update.geometryChanged || configChanged(update)
   },
   class: "cm-selectionLayer",
 })

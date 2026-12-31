@@ -1,0 +1,13 @@
+# Figure captions and cross-references
+
+Standalone top-level Markdown images with nonempty descriptions are indexed as figures, following Pandoc implicit-figure semantics. Ordinary inline images and images inside code are not numbered. Adjacent attributes such as `![Caption](image.png){#fig:label}` supply stable labels; the Quarto `fig-label` variant is also supported. Source paths, captions, attributes and manually written numbers are never rewritten. Unsupported attributes are preserved in source; their layout semantics are not implemented in this milestone.
+
+Figure counters share chapter-setting interpretation with tables but maintain independent counter state. YAML `chapters`, `chaptersDepth`, `figureTitle`, `figPrefix` and `figureTemplate` control figure numbering and captions. The supported template subset is the existing table subset with `figureTitle` in place of `tableTitle`. Missing chapter configuration keeps continuous numbering. Explicit chapter attributes take priority over written heading prefixes. Existing handwritten caption numbers remain title text and can produce duplicate displayed numbering until the author removes them.
+
+References support `[@fig:label]`, `[-@fig:label]`, `[@fig-label]`, `[-@fig-label]` and bare `@fig-label`. Missing or duplicate labels warn and do not navigate or preview an ambiguous target. Labels remain stable when figures are inserted, moved or deleted; document-order numbers update from the same versioned background index as equations and tables. The renderer adds viewport-only attribute folding and captions without source edits or synchronous full-document parsing.
+
+The generated caption stays inside the image's inline layout box, so CodeMirror's caret buffers do not add a visual row after it. A caret in an attached label, including its closing boundary, reveals the image source and attributes together. Nonempty selections retain the preview; inline and unlabeled images retain their existing editing boundaries.
+
+The outline sidebar includes a figure directory. Regular references and directory entries jump to the source paragraph; hovering a resolved reference shows a bounded image preview with its caption. The preview uses the host's existing image resolver, fades out on pointer exit, and drops stale completions. Broken images retain a visible failure message. Existing media inspection behavior is retained.
+
+Sync and rich HTML exports preserve figure captions, formatted title content, unique anchors and reference links. Word export, subfigures, arbitrary fenced figure containers and advanced float attributes remain deferred.

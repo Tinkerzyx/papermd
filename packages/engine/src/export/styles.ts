@@ -1,3 +1,4 @@
+import REVIEW_STYLES from "../review/styles.css?raw"
 // Shared, self-contained typography for exported HTML. Inlined as a <style>
 // block so exports are presentable without the desktop stylesheet. Engine has
 // no CSS bundler step, so this is a TS string constant (do NOT `import "./x.css"`).
@@ -151,4 +152,8 @@ html[data-omd-theme="dark"] .omd-mermaid-error pre {
     max-width: 100%;
     height: auto;
   }
-}`
+}
+${REVIEW_STYLES}`
+
+/** Caption containers must not make long tables unbreakable in paginated output. */
+export const TABLE_INDEX_CSS = `.omd-indexed-table{margin:1em 0;break-inside:auto;page-break-inside:auto}.omd-indexed-table figcaption{text-align:center;font-weight:normal;break-after:avoid;page-break-after:avoid}.omd-indexed-figure{margin:1em 0;text-align:center}.omd-indexed-figure figcaption{text-align:center;font-weight:normal}.omd-equation-ref{text-decoration:none}`

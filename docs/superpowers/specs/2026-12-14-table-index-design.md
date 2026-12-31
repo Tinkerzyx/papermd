@@ -1,0 +1,18 @@
+# Table captions and cross-references
+
+The editor projects Pandoc table captions (`Table:`, `table:`, `:`) adjacent to a top-level Markdown or supported complex HTML table. A caption is a separate single-line paragraph before or after the table. Caption text can contain existing inline Markdown, including math. The source is never rewritten. Explicit caption attributes (`{#tbl:name}` for pandoc-crossref, `{#tbl-name}` for Quarto) supply persistent, case-sensitive labels. Other caption attributes are preserved in source; this feature does not implement their styling.
+
+All discovered top-level tables receive document-order numbers, independent of equations. With `chapters: true` in YAML front matter, table counters reset at headings up to `chaptersDepth` (default 1) and use the chapter path, for example `5.1`, `5.2`, then `6.1`. A heading `number` attribute takes priority over a written numeric heading prefix; otherwise counters advance automatically. Deeper headings do not reset table counters. Without chapter metadata, global numbering remains the default. Headings marked `.unnumbered` do not advance or reset the chapter counter. This feature does not add section numbers to the heading text. Unlabeled tables have unique projection-only anchors and appear in the table directory; stable cross-document references require explicit labels. Duplicate labels produce warnings and unresolved references, without ambiguous navigation. A caption between two tables is assigned to the preceding table only if not already claimed by that table; otherwise it belongs to the following table.
+
+Supported reference forms are `[@tbl:name]`, `[-@tbl:name]`, `[@tbl-name]`, `[-@tbl-name]`, and bare Quarto `@tbl-name`. Prefix suppression displays only the number; normal references display `Table N`. Citation groups, arbitrary custom reference formats, Quarto computational-cell options and automatic source-label insertion are outside this change. This is a compatible syntax subset, not a bundled Pandoc or Quarto runtime.
+
+The existing versioned, coalesced math worker builds table metadata from the same incremental Lezer tree. Input updates map current caption decorations; fresh worker results refresh visible captions and references. Replies from old document revisions are ignored. The desktop presents the engine-owned table index below the heading outline. Directory and reference navigation revalidate the current index and refuse pending or ambiguous targets.
+
+Existing HTML-based exports preserve caption markup, numbers, anchors and links. Word export remains deferred.
+
+
+## Caption formatting with metadata
+
+The YAML parser reads `chapters`, `chaptersDepth`, `tableTitle`, `tblPrefix` and `tableTemplate` as scalar options. The caption template supports exactly one `$$t$$` (the rendered title), plus `$$tableTitle$$`, `$$i$$` and `$$titleDelim$$`. The supported template subset preserves title Markdown, math and source offsets; it does not execute arbitrary Pandoc templates. Invalid YAML or unsupported templates produce diagnostics while tables remain discoverable. `numberSections` does not suppress table chapter numbering or cause heading text to be rewritten.
+
+For a document using Chinese labels, `tableTitle: 表`, `tblPrefix: 表`, and `tableTemplate: '$$tableTitle$$$$i$$ $$t$$'` render `表5.1 Title`; regular references render `表5.1`, suppressed references `5.1`. CJK reference prefixes have no added space. `==highlight==` syntax renders with the same highlight semantics in captions, body text and exports. Removing unwanted highlight is a document edit, not a caption styling exception. Captions use normal default font weight; explicit Markdown emphasis still works. Directory labels use plain title text.

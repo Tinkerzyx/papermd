@@ -236,10 +236,10 @@ describe("html export", () => {
     expect(html).toContain(".page-break,.pagebreak{break-after:page")
   })
 
-  it("uses escaped print headerTitle for document title and falls back to oh-my-md", async () => {
+  it("uses escaped print headerTitle for document title and falls back to PaperMd", async () => {
     const { DEFAULT_PRINT_SETUP } = await import("../src/export/printSetup")
     const defaultHtml = exportHtml(makeState("# Hi\n"))
-    expect(defaultHtml).toContain("<title>oh-my-md</title>")
+    expect(defaultHtml).toContain("<title>PaperMd</title>")
     const titledHtml = exportHtml(makeState("# Hi\n"), {
       ...DEFAULT_PRINT_SETUP,
       headerTitle: "Q4 <Report> & Notes",

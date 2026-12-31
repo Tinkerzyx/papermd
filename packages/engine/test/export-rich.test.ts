@@ -44,14 +44,14 @@ describe("exportRichHtml", () => {
   it("renders inline math with KaTeX, not bare <code>$a$</code>", async () => {
     const html = await exportRichHtml(makeState("Here is $a$ inline."))
     // Must contain KaTeX-generated markup (class or style from KaTeX)
-    expect(html).toMatch(/katex|<math/)
+    expect(html).toMatch(/MathJax|<math/)
     // Must NOT be the bare code output from the plain exporter
     expect(html).not.toContain("<code>$a$</code>")
   })
 
   it("renders block math with KaTeX, not bare <code>", async () => {
     const html = await exportRichHtml(makeState("$$\n\\alpha\n$$"))
-    expect(html).toMatch(/katex|<math/)
+    expect(html).toMatch(/MathJax|<math/)
     expect(html).not.toMatch(/<code>\$\$/)
   })
 
@@ -60,7 +60,7 @@ describe("exportRichHtml", () => {
     const first = await exportRichHtml(state)
     const second = await exportRichHtml(state)
     expect(second).toBe(first)
-    expect(second).toMatch(/katex|<math/)
+    expect(second).toMatch(/MathJax|<math/)
   })
 
   it("renders js fenced code with Shiki highlighting (style attributes or span)", async () => {
@@ -144,7 +144,7 @@ describe("exportRichHtml", () => {
     const doc = "| math |\n|------|\n| $a$  |\n"
     const html = await exportRichHtml(makeState(doc))
     expect(html).toContain("<table>")
-    expect(html).toMatch(/katex|<math/)
+    expect(html).toMatch(/MathJax|<math/)
     expect(html).not.toContain("<code>$a$</code>")
   })
 
@@ -189,7 +189,7 @@ describe("exportRichHtml", () => {
     expect(html).toContain("<td><ul><li>one</li></ul></td>")
     expect(html).toContain('<img src="data:image/png;base64,x.png" alt="alt">')
     // cell 数学走已有的 KaTeX 渲染器，不是同步导出的 <code> 回退。
-    expect(html).toMatch(/katex/)
+    expect(html).toMatch(/MathJax/)
     expect(html).not.toContain("<code>x_1</code>")
     expect(html).toContain("<sub>2</sub>")
     expect(html).toContain("<sup>10</sup>")
@@ -386,15 +386,11 @@ describe("exportRichHtml", () => {
     expect(reading).not.toContain("<style>html,body{max-width:none")
   })
 
-  it("embeds the KaTeX stylesheet with single woff2 data URLs and no external font URLs", async () => {
+  it("embeds self-contained MathJax SVG without external fonts", async () => {
     const html = await exportRichHtml(makeState("$a$"))
-    expect(html).toContain(".katex")
-    expect(html).toContain("data:font/woff2")
-    expect(html).not.toContain("fonts/KaTeX_")
-    expect(html).not.toContain("/assets/KaTeX_")
-    // Each of the 20 KaTeX faces is embedded once as woff2 (not triplicated across woff/ttf).
-    const dataUrlMatches = html.match(/data:font\/woff2;base64,/g) ?? []
-    expect(dataUrlMatches).toHaveLength(20)
+    expect(html).toContain('<mjx-container class="MathJax"')
+    expect(html).toContain("<path")
+    expect(html).not.toContain("data:font/woff2")
     expect(html).not.toMatch(/url\(\s*(?!(?:['"]?\s*data:))/i)
   })
 

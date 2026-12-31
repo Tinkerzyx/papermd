@@ -90,7 +90,8 @@ describe("unbounded list depth styling", () => {
 
   it("keeps the vertical padding of the widget it indents", () => {
     expect(computed(`<div class="omd-block"></div>`, ".omd-block").paddingTop).toBe("8px")
-    expect(computed(`<div class="omd-block omd-math"></div>`, ".omd-math").paddingTop).toBe("4px")
+    // happy-dom approximates pt conversion; real-browser geometry verifies the exact CSS ratio.
+    expect(parseFloat(computed(`<div class="omd-block omd-math"></div>`, ".omd-math").paddingTop)).toBeCloseTo(4, 1)
     expect(computed(`<div class="omd-block omd-table"></div>`, ".omd-table").paddingTop).toBe("12.8px")
   })
 

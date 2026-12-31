@@ -1,6 +1,9 @@
 use serde::Serialize;
 use tauri::Manager;
 
+#[path = "export_docx.rs"]
+pub(crate) mod docx;
+
 #[path = "app_context.rs"]
 pub(crate) mod app_context;
 #[cfg(feature = "export-smoke")]

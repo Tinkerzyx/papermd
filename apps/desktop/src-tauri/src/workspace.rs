@@ -68,9 +68,9 @@ pub struct QuickOpenResponse {
     pub truncated: bool,
 }
 
-// Must match `identifier` in tauri.conf.json; the log plugin already resolves
-// its LogDir from the same identifier, so config and logs share one root.
-const APP_DATA_DIR_NAME: &str = "md.ohmy.desktop";
+// Modified for PaperMd. See NOTICE. Keep this in sync with the application
+// identifier in tauri.conf.json so upstream and local profiles stay separate.
+const APP_DATA_DIR_NAME: &str = "local.papermd.desktop";
 
 pub fn config_dir() -> PathBuf {
     if let Ok(dir) = std::env::var("OMD_CONFIG_DIR") {
@@ -83,11 +83,11 @@ pub fn config_dir() -> PathBuf {
 }
 
 fn legacy_config_dir() -> PathBuf {
-    std::env::temp_dir().join("oh-my-md-config")
+    std::env::temp_dir().join("papermd-config")
 }
 
 fn legacy_recovery_dir() -> PathBuf {
-    std::env::temp_dir().join("oh-my-md-recovery")
+    std::env::temp_dir().join("papermd-recovery")
 }
 
 /// One-time move of pre-app-data state out of the temp dir. File-level and

@@ -1,3 +1,5 @@
+import { StandaloneImages } from "./standaloneImages"
+import { CriticAdditions } from "./criticAddition"
 import type { Parser } from "@lezer/common"
 import { GFM, parser as baseMarkdownParser, type MarkdownExtension } from "@lezer/markdown"
 import { BareAutolink } from "./autolink"
@@ -7,6 +9,7 @@ import { EmptyBulletItem } from "./emptyBulletItem"
 import { Footnotes } from "./footnotes"
 import { FrontMatter } from "./frontMatter"
 import { Highlight } from "./highlight"
+import { EquationReferences } from "./equationRef"
 import { Math } from "./math"
 import { Rise } from "./rise"
 
@@ -17,10 +20,13 @@ export const MARKDOWN_SYNTAX_EXTENSIONS: readonly MarkdownExtension[] = [
   EmptyBulletItem,
   Footnotes,
   Math,
+  EquationReferences,
+  CriticAdditions,
   Rise,
   Highlight,
   CjkUnderscore,
   Emoji,
+  StandaloneImages,
 ]
 
 let cachedStructureParser: Parser | null = null

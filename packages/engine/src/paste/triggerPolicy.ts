@@ -119,6 +119,12 @@ function markBoundaryDelimiters(value: string, marks: Set<number>): void {
 function markInlineTriggers(value: string, marks: Set<number>): void {
   // 行内代码：任何反引号都可能开启 code span。
   markAll(value, marks, "`")
+  // A literal equation-reference command must not become an active reference after paste.
+  for (const match of value.matchAll(/\\(?:eqref|ref)\{[^{}\n]+\}/g)) marks.add(match.index)
+  // A literal Quarto figure reference must not turn into an active link on rich-text paste.
+  for (const match of value.matchAll(/@fig-[\p{L}\p{N}_-]+/gu)) marks.add(match.index)
+  // Literal review delimiters must stay literal when converting visible rich text.
+  for (const match of value.matchAll(/\{\+\+|\+\+\}/g)) marks.add(match.index)
   const points = codePoints(value)
   markEmphasisRuns(points, marks)
   // 每个方言 opener 只认自己合法的宽度：`$$` 不是 InlineMath，`===` 不是

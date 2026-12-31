@@ -10,6 +10,8 @@ import {
   type TableContext,
 } from "../tables/navigate"
 import { insertTableRow } from "../tables/edit"
+import { enterCompactInput } from "../compact/config"
+import { compactBlockExitSpec } from "../compact/commands"
 
 function dispatchSpec(spec: (state: EditorState) => TransactionSpec | null): Command {
   return target => {
@@ -46,10 +48,12 @@ function appendRowForTable(table: TableContext): TransactionSpec | null {
 }
 
 function exitTableForTable(state: EditorState, table: TableContext): TransactionSpec {
+  const compact = compactBlockExitSpec(state, table.to)
+  if (compact) return compact
   const at = state.doc.length === table.to ? table.to : table.to + 1
   // If a blank line already follows the table, step into it idempotently instead of adding another.
   if (at < state.doc.length && state.doc.sliceString(at, at + 1) === "\n") {
-    return { selection: { anchor: at } }
+    return { selection: { anchor: at }, effects: enterCompactInput.of(at) }
   }
   const insert = at >= state.doc.length ? "\n\n" : "\n"
   return {

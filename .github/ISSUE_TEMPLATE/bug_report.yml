@@ -1,25 +1,25 @@
 name: Bug report
-description: Report a reproducible defect in oh-my-md
+description: Report a reproducible defect in PaperMd
 title: "[Bug]: "
 labels: ["bug"]
 body:
   - type: markdown
     attributes:
       value: |
-        Thanks for helping make oh-my-md trustworthy. Please keep one bug per
+        Thanks for helping make PaperMd trustworthy. Please keep one bug per
         report: a minimal, reproducible case is worth more than a long list of
         symptoms.
 
         **Security issues belong elsewhere.** Do not report vulnerabilities
-        here — follow [SECURITY.md](../blob/main/SECURITY.md) and use a private
-        GitHub Security Advisory instead.
+        here. Follow [SECURITY.md](https://github.com/Tinkerzyx/papermd/blob/main/SECURITY.md).
+        Use synthetic data and redact usernames, paths and credentials.
 
   - type: input
     id: version
     attributes:
-      label: oh-my-md version
+      label: PaperMd version
       description: Shown in **Settings → About**, or in the title bar footer.
-      placeholder: "0.1.5"
+      placeholder: "0.1.10"
     validations:
       required: true
 

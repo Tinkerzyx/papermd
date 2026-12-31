@@ -5,10 +5,18 @@
 
 ## Module Organization
 
+- Keep the PaperMd bundle identifier and `workspace.rs` data directory aligned
+  (`test/PaperMd.test.tsx`). The local build uses an ad hoc signature. The
+  upstream updater plugin is unregistered and `updates/policy.rs` denies both
+  checks and installs, regardless of legacy preferences. The inherited runtime
+  installer policy below applies only when a release channel is configured.
+
 - Apply the root size policy, including inline tests. Extract command domains into focused modules instead of growing `lib.rs` or `workspace.rs`; keep `lib.rs` focused on setup and `tauri::generate_handler!`.
 - Move large inline test modules into sibling files (follow `src/documents/tests.rs`).
 - **Cross-platform Rust hygiene:** Never hardcode POSIX absolute paths (`"/tmp/..."`) in cross-platform tests — `Path::is_absolute()` is `false` on Windows; use `std::env::temp_dir().join(...)` or `tempfile::tempdir()`. Keep `#[cfg(...)]` visibility symmetric across macOS/Windows/Linux (do not `pub(crate) use` items only called by `#[cfg(target_os = "macos")]` tests, and guard OS-specific unused struct fields with narrow `#[cfg_attr(target_os = "...", allow(dead_code))]`). Guard shared invariants (such as rejecting directories in `replace_existing`) before entering OS-specific fallback branches.
 - Use `cfg!(target_os = "macos")` for runtime checks and `#[cfg(target_os = "macos")]` to exclude platform-specific imports/items from compilation; combine conditions with `any(...)`, not `|`. `export_preview` routes to the platform backend. `export_page.rs` reads the shared PDF page contract from `packages/engine/src/export/printContract.json` and `printRules.css` (default A4 portrait, 16 mm margins, optional Letter, orientation, print backgrounds, header/footer off). CSS `@page` uses the final page box; native print backends (`export_pdf_macos.rs`, `export_pdf_windows.rs`, `export_pdf_linux.rs`) receive portrait paper dimensions plus an orientation flag and keep the PNG height cap out of paginated PDF printing. On Linux, where WebKitGTK exposes no native header/footer print-chrome API, `export_pdf_stamp.rs` + `export_pdf_text.rs` append an ISO 32000-1 incremental PDF revision when `header_footer` is enabled (WinAnsi CP1252 octal literals on `/Helvetica`, script-routed Korean/Japanese/Simplified-Chinese CIDFonts, astral `> U+FFFF` → `·` sanitization, and East Asian wide glyph metrics, failing open to untouched Cairo bytes on unsupported PDF structures).
+
+- For macOS PDF, `export_page.rs` gives the print layout a minimum width equal to oriented paper width minus both horizontal margins. Keep the rule print-only and verify physical text size with the three-line metric sample in `export_smoke.rs`. A correct MediaBox alone cannot detect scaling of the page content.
 
 ## IPC Contract & Concurrency Rules
 
@@ -29,6 +37,22 @@
 The per-window `auth_scope` contract in *Subsystem Contracts* below is the current interim implementation; the target capability model, current-vs-target matrix, and migration phases are in [`docs/superpowers/specs/2026-11-24-security-model-design.md`](../../../docs/superpowers/specs/2026-11-24-security-model-design.md). The Phase 0 command inventory manifest (`security/command-inventory.toml`) and its drift test (`src/command_inventory_tests.rs`) are live — update the manifest whenever adding, removing, or reclassifying a Tauri command.
 
 ## Subsystem Contracts
+
+- **Interface zoom (`interface_zoom.rs`)**. Only the injected main/editor
+  WebView may apply a known step. Keep auxiliary export hosts at native scale
+  and keep the preset list aligned with `crossLayerConstants.test.ts`.
+
+- **Word font metrics (`word_font_metrics.rs`):** Accept at most two family names,
+  never font paths. macOS resolves exact regular faces through CoreText and fixed
+  OS font-library directories, returning bounded scalar metadata only; a missing
+  family is unavailable, never a silent Helvetica substitution. Work runs off the
+  main thread and successful results have a bounded process cache. Other platforms
+  explicitly report unavailable and retain browser typography. The CJK
+  compatibility rule uses gap-free `hhea` ascent/descent times 1.3 for faces
+  declaring CJK code pages. There are no family-specific coefficients; preserve
+  the separate Latin path. See the [measurement report](../../../docs/superpowers/specs/2026-12-24-word-font-metrics.md).
+
+- **DOCX export (`export_docx.rs`, `auth_scope/docx.rs`):** The native save picker mints a bounded, per-window, single-use opaque destination. `write_docx_export` consumes only that ID, validates the bounded DOCX container, rechecks the existing export authority and atomically writes. Window destruction revokes pending targets. Do not add a renderer path parameter or another authorization resolver; negative and wire-casing tests live in `export_docx_tests.rs`.
 
 - **Guarded document IO (`documents.rs`, `documents/save.rs`, `scoped_io.rs`):** Editor documents must use `stat_document`, `read_document`, `read_document_streaming`, `read_document_version`, and `save_document` (double-compare atomic write; regular-file reads open via `scoped_io::open_regular_file` using `O_NONBLOCK` + `fstat` on Unix so `/dev/zero` and writerless POSIX FIFOs fail immediately without blocking or racing; `DocumentVersionCache` stat-first `(mtime_ns, size)` fingerprint). The only other file commands are `scoped_io::read_custom_css` (`.css`, <=1 MiB) and `scoped_io::write_exported_html` (`.html`/`.htm`, <=`MAX_EXPORT_HTML_BYTES`): there is no general-purpose `read_file`/`write_file`, and adding one back re-opens arbitrary-path read/replace from the webview.
 - **Per-window authorization & native dialogs (`auth_scope.rs`, `dialogs.rs`, `recents.rs`):** Grants are keyed by window label (workspace roots, single document files, Save-As targets, custom CSS files, export targets, and recent files) and revoked in `WindowEvent::Destroyed`. Native open/save/folder/CSS/export pickers run in Rust (`dialogs.rs`) and record the window's grant before returning the chosen path (`dialog:allow-open` / `dialog:allow-save` are absent from `capabilities/default.json`); when `pick_save_markdown` or `pick_export_path` appends a missing format suffix after `.blocking_save_file()` returns and that appended target already exists on disk, it confirms replacement before recording any write grant. Every document command (`stat_document`, `read_document`, `read_document_streaming`, `read_document_version`, `save_document`), `write_paste_assets` / `write_image`, `read_custom_css`, `write_exported_html`, `export_preview`, `export_diagnostics`, and listing/search/mutation/snapshot commands takes the injected `tauri::WebviewWindow` and validates against `auth_scope` before touching disk. `recents.rs` persists recent files on the Rust side and re-authorizes only entries previously recorded in that list; `save_settings` and `save_session_state` register only already-authorized paths.

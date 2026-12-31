@@ -1,3 +1,4 @@
+// Modified for PaperMd from oh-my-md (Apache-2.0). See NOTICE.
 //! Signature-keyed update cache, cancellation boundary, progress throttling,
 //! and HTTP/updater client setup.
 
@@ -32,7 +33,7 @@ pub(super) const NETWORK_RETRY_BACKOFF: Duration = Duration::from_secs(1);
 pub(crate) const MAX_UPDATE_REDIRECTS: usize = 10;
 pub(crate) const CANCELLED_ERROR: &str = "update download cancelled";
 const PROGRESS_UNKNOWN_TOTAL_STEP_BYTES: u64 = 256 * 1024;
-const UPDATER_USER_AGENT: &str = concat!("oh-my-md/", env!("CARGO_PKG_VERSION"));
+const UPDATER_USER_AGENT: &str = concat!("PaperMd/", env!("CARGO_PKG_VERSION"));
 
 /// Lightweight race-free cancellation token shared across download and verify
 /// stages without pulling in extra crates.

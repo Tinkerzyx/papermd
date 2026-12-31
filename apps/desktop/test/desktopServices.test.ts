@@ -206,7 +206,7 @@ describe("export diagnostics", () => {
     expect(confirm.mock.calls[0][0]).toMatch(/path/i)
     expect(invoke).toHaveBeenNthCalledWith(1, "pick_export_path", {
       format: "zip",
-      defaultPath: "oh-my-md-diagnostics.zip",
+      defaultPath: "PaperMd-diagnostics.zip",
       filterLabel: expect.any(String),
     })
     expect(invoke).toHaveBeenNthCalledWith(2, "export_diagnostics", {
@@ -234,7 +234,7 @@ describe("export diagnostics", () => {
     expect(invoke).toHaveBeenCalledTimes(1)
     expect(invoke).toHaveBeenCalledWith("pick_export_path", {
       format: "zip",
-      defaultPath: "oh-my-md-diagnostics.zip",
+      defaultPath: "PaperMd-diagnostics.zip",
       filterLabel: expect.any(String),
     })
   })
@@ -430,4 +430,12 @@ describe("errorMessage", () => {
   it("omits the separator when there is no detail", () => {
     expect(errorMessage("Save failed", "")).toBe("Save failed")
   })
+})
+
+it("sends only the zoom percentage and validates the host acknowledgement", async () => {
+  invoke.mockResolvedValueOnce({ zoomPercent: 125 })
+  await defaultServices.setInterfaceZoom?.(125)
+  expect(invoke).toHaveBeenLastCalledWith("set_interface_zoom", { zoomPercent: 125 })
+  invoke.mockResolvedValueOnce({ zoomPercent: 110 })
+  await expect(defaultServices.setInterfaceZoom?.(125)).rejects.toThrow(/zoom/)
 })

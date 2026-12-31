@@ -1,3 +1,4 @@
+// Modified for PaperMd from oh-my-md (Apache-2.0). See NOTICE.
 /**
  * Window-level input plumbing: the keydown dispatcher, the native menu channel,
  * OS "open file" requests, and Markdown drag-and-drop.
@@ -41,15 +42,15 @@ const DIALOG_SAFE_COMMAND_IDS: ReadonlySet<string> = new Set(["preferences", "qu
  * Native menu ids that stay live while a dialog owns the window. macOS and
  * Windows deliver accelerators (`Cmd+W`, `Cmd+S`, `Cmd+N`, `Cmd+B`, …) through
  * the menu channel, which never reaches the `keydown` handler above — so the
- * same isolation has to be enforced on this side. Only overlay switching and
+ * same isolation has to be enforced on this side. Only zoom, overlay switching and
  * app-lifecycle items survive; everything else would act on a document the
  * user cannot see. Recent-file ids (`recent:<path>`) are deliberately absent.
  */
 const DIALOG_SAFE_MENU_IDS: ReadonlySet<string> = new Set([
+  "zoom-in", "zoom-out", "zoom-reset",
   "preferences",
   "quick-open",
   "about",
-  "check-updates",
   "export-diagnostics",
   "open-log-folder",
   "quit",
@@ -63,6 +64,25 @@ export function useGlobalShortcuts(host: GlobalShortcutsHost): void {
   const latest = useRef(host)
   latest.current = host
   const { services } = host
+
+  useEffect(() => {
+    // Capture before editors and the media viewer consume +/- for local tools.
+    // The only actions allowed here are document-independent window zoom.
+    const zoomKeys = WINDOW_SHORTCUTS.filter(shortcut => shortcut.id.startsWith("zoom-"))
+    const onZoom = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.isComposing || event.keyCode === IME_COMPOSING_KEYCODE) return
+      if (!event.metaKey && !event.ctrlKey) return
+      const binding = zoomKeys.find(shortcut => matchesWindowShortcut(shortcut, event))
+      if (!binding) return
+      const command = latest.current.commandsRef.current.find(item => item.id === binding.id)
+      if (!command) return
+      event.preventDefault()
+      event.stopPropagation()
+      command.run()
+    }
+    window.addEventListener("keydown", onZoom, true)
+    return () => window.removeEventListener("keydown", onZoom, true)
+  }, [])
 
   useEffect(() => {
     const handler = (event: KeyboardEvent) => {

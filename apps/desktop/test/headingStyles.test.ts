@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest"
 import { readFileSync } from "node:fs"
 import { resolve } from "node:path"
 
-// 标题字号阶梯与级别徽标是纯 styles.css 契约：六级必须单调递减（相邻差可感知，
-// 修复 h4-h6 曾经的 1em 断崖），徽标必须是 overlay（position: absolute，不占行宽
-// —— 行宽不抖动是路线 A 折叠的核心不变量）。守则与 listDepthStyles.test.ts 同构。
+// The CSS fallback ladder remains decreasing before preferences load. Explicit
+// per-level point settings may override it. Badges stay out of text flow so
+// moving the caret never changes the available heading width.
 const STYLES_CSS = readFileSync(resolve(process.cwd(), "src/styles.css"), "utf8")
 
 const FLAT_CSS = STYLES_CSS.replace(/\s+/g, " ")
@@ -16,7 +16,7 @@ function rule(selector: string): string {
   return matches[matches.length - 1][1]
 }
 
-const EM = /font-size:\s*([\d.]+)em/
+const EM = /font-size:\s*(?:var\(--omd-h[1-6]-font-size,\s*)?([\d.]+)em/
 const sizeOf = (level: number): number => {
   const m = rule(`.editor-host .omd-h${level}`).match(EM)
   if (!m) throw new Error(`omd-h${level} has no em font-size`)

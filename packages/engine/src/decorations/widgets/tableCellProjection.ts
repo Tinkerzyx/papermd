@@ -1,3 +1,4 @@
+import { bindMathElement, bindEquationReference } from "../../math/dom"
 import type { SyntaxNode } from "@lezer/common"
 import {
   CELL_HIDDEN_NODES,
@@ -25,6 +26,7 @@ import type { ResolveSrc } from "./tableCell"
  */
 
 const EMPHASIS_TAG: Record<string, string> = {
+  CriticAddition: "ins",
   Emphasis: "em",
   StrongEmphasis: "strong",
   Strikethrough: "del",
@@ -40,6 +42,7 @@ const REVEAL_WHOLE = new Set([
   "Autolink",
   "Image",
   "InlineMath",
+  "EquationReference",
   "Escape",
   "HardBreak",
   "Entity",
@@ -328,6 +331,7 @@ function renderNode(parent: HTMLElement, node: SyntaxNode, ctx: RenderCtx): void
   const tag = EMPHASIS_TAG[node.name]
   if (tag) {
     const el = document.createElement(tag)
+    if (node.name === "CriticAddition") el.className = "omd-review-addition"
     renderChildren(el, node, ctx, node.to)
     parent.appendChild(el)
     return
@@ -373,6 +377,14 @@ function renderFolded(parent: HTMLElement, node: SyntaxNode, ctx: RenderCtx): vo
     case "Image":
       renderImage(parent, node, ctx)
       return
+    case "EquationReference": {
+      const el = document.createElement("a")
+      el.dataset.from = String(node.from)
+      el.dataset.to = String(node.to)
+      parent.appendChild(el)
+      bindEquationReference(el, ctx.source.slice(node.from, node.to))
+      return
+    }
     case "InlineMath":
       renderInlineMath(parent, node, ctx)
       return
@@ -456,10 +468,13 @@ function renderImage(parent: HTMLElement, node: SyntaxNode, ctx: RenderCtx): voi
 
 function renderInlineMath(parent: HTMLElement, node: SyntaxNode, ctx: RenderCtx): void {
   const inner = markedInner(node, ctx.source, "MathMark")
-  const code = document.createElement("code")
-  code.className = "omd-cell-math"
-  appendText(code, inner.text, inner.from, inner.to)
-  parent.appendChild(code)
+  const el = document.createElement("span")
+  el.className = "omd-cell-math"
+  el.dataset.from = String(node.from)
+  el.dataset.to = String(node.to)
+  el.textContent = inner.text
+  parent.appendChild(el)
+  void bindMathElement(el, inner.text, false)
 }
 
 function renderEscape(parent: HTMLElement, node: SyntaxNode, ctx: RenderCtx): void {

@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { SettingsModal } from "../src/SettingsModal"
+import { SettingsUpdatesSection } from "../src/SettingsUpdatesSection"
 import { DEFAULT_SETTINGS } from "../src/settings"
 import { initLocale } from "../src/i18n"
 
@@ -11,11 +11,9 @@ describe("Settings > Updates section", () => {
     const onSave = vi.fn()
     const onCheckForUpdates = vi.fn()
     render(
-      <SettingsModal
-        isOpen={true}
+      <SettingsUpdatesSection
         settings={DEFAULT_SETTINGS}
-        onSave={onSave}
-        onClose={vi.fn()}
+        onUpdate={onSave}
         getAppVersion={vi.fn(async () => "0.1.5")}
         updateStatus={{ bannerHidden: false, checking: false, busy: false, lastCheckedAtMs: null }}
         onCheckForUpdates={onCheckForUpdates}
@@ -39,11 +37,9 @@ describe("Settings > Updates section", () => {
 
   it("disables Check now and shows Checking… while a check is in flight", () => {
     render(
-      <SettingsModal
-        isOpen={true}
+      <SettingsUpdatesSection
         settings={DEFAULT_SETTINGS}
-        onSave={vi.fn()}
-        onClose={vi.fn()}
+        onUpdate={vi.fn()}
         updateStatus={{ bannerHidden: false, checking: true, busy: true, lastCheckedAtMs: 1_700_000_000_000 }}
         onCheckForUpdates={vi.fn()}
       />,
@@ -56,11 +52,9 @@ describe("Settings > Updates section", () => {
 
   it("disables Check now when another update operation is busy (e.g. downloading)", () => {
     render(
-      <SettingsModal
-        isOpen={true}
+      <SettingsUpdatesSection
         settings={DEFAULT_SETTINGS}
-        onSave={vi.fn()}
-        onClose={vi.fn()}
+        onUpdate={vi.fn()}
         updateStatus={{ bannerHidden: false, checking: false, busy: true, lastCheckedAtMs: 1_700_000_000_000 }}
         onCheckForUpdates={vi.fn()}
       />,

@@ -2,11 +2,11 @@
 
 > [English](./troubleshooting-en.md) · 简体中文
 
-oh-my-md 把诊断信息写进一个本地日志文件和一个可导出的诊断信息包。这份指南面向使用者：日志在哪、怎么开详细日志、怎么把诊断包发给维护者，以及日志里那几行 `session *` 是什么意思。实现细节见 `docs/superpowers/specs/2026-10-03-logging-and-diagnostics-design.md`。
+PaperMd 把诊断信息写进一个本地日志文件和一个可导出的诊断信息包。这份指南面向使用者：日志在哪、怎么开详细日志、怎么把诊断包发给维护者，以及日志里那几行 `session *` 是什么意思。实现细节见 `docs/superpowers/specs/2026-10-03-logging-and-diagnostics-design.md`。
 
 ## 日志默认关闭
 
-日志记录是**默认关闭**的可选项。首次安装后，oh-my-md 不会创建日志目录，也不会写任何日志文件；在 **Settings → 日志** 里勾选「记录诊断日志」并**重启**后才会开始记录。
+日志记录是**默认关闭**的可选项。首次安装后，PaperMd 不会创建日志目录，也不会写任何日志文件；在 **Settings → 日志** 里勾选「记录诊断日志」并**重启**后才会开始记录。
 
 - 想排查问题：先打开这个开关，重启，复现一次，再导出诊断包。
 - 关掉开关后重启，就不再写新日志；之前已经写下的历史文件不会被自动删除，需要清理时用「打开日志目录」自己删掉。
@@ -28,17 +28,17 @@ oh-my-md 把诊断信息写进一个本地日志文件和一个可导出的诊�
 
 ## 日志文件在哪
 
-一个日志文件同时接收 Rust 主进程和 webview 两边的记录，文件名是 `oh-my-md.log`；写满 2 MiB 后轮转，保留 5 份归档（归档名形如 `oh-my-md_2026-10-03_14-22-05.log`，时间戳是**本地时间**）。
+一个日志文件同时接收 Rust 主进程和 webview 两边的记录，文件名是 `PaperMd.log`；写满 2 MiB 后轮转，保留 5 份归档（归档名形如 `PaperMd_2026-10-03_14-22-05.log`，时间戳是**本地时间**）。
 
 | 平台 | 目录 |
 | --- | --- |
-| macOS | `~/Library/Logs/md.ohmy.desktop/`（没有 `logs/` 子目录） |
-| Windows | `%LOCALAPPDATA%\md.ohmy.desktop\logs\` |
-| Linux | `$XDG_DATA_HOME/md.ohmy.desktop/logs/`（未设置时才是 `~/.local/share/md.ohmy.desktop/logs/`） |
+| macOS | `~/Library/Logs/local.papermd.desktop/`（没有 `logs/` 子目录） |
+| Windows | `%LOCALAPPDATA%\local.papermd.desktop\logs\` |
+| Linux | `$XDG_DATA_HOME/local.papermd.desktop/logs/`（未设置时才是 `~/.local/share/local.papermd.desktop/logs/`） |
 
 路径由 `TargetKind::LogDir` 的平台表决定（`tauri-plugin-log`）。只有 macOS 的位置是普通用户翻得到的，所以别让用户自己去找：
 
-- macOS：**应用菜单（oh-my-md）→ 打开日志目录**——原生菜单栏只有应用/文件/编辑/格式/显示/窗口，没有 Help，这一项在应用子菜单里。Windows/Linux：窗口内横向菜单栏的 **Help → 打开日志目录**。两者都会直接在文件管理器里打开该目录。
+- macOS：**应用菜单（PaperMd）→ 打开日志目录**——原生菜单栏只有应用/文件/编辑/格式/显示/窗口，没有 Help，这一项在应用子菜单里。Windows/Linux：窗口内横向菜单栏的 **Help → 打开日志目录**。两者都会直接在文件管理器里打开该目录。
 - 命令面板（⇧⌘P）里的 **Open Log Folder** 是同一个入口。
 - 两者最终都调用 Rust 的 `open_log_dir`，它打开的是**本次运行实际使用的目录**，而不是按平台表重新算出来的路径。日志降级时（见下）打开的可能是临时目录。
 
@@ -46,7 +46,7 @@ oh-my-md 把诊断信息写进一个本地日志文件和一个可导出的诊�
 
 启动时、注册日志插件之前，程序会在目标目录里写一个 `.write_test_<pid>` 探针文件并立刻删除——是**写测试**，不是看权限位，因为 Windows 的只读属性和 Unix 的 mode 位都回答不了"这个进程现在能不能写"。探针失败时：
 
-1. 改用 `<临时目录>/oh-my-md-<pid>.log`，状态标记为 `fallback`；
+1. 改用 `<临时目录>/PaperMd-<pid>.log`，状态标记为 `fallback`；
 2. 连临时目录也失败，就完全不打日志，状态标记为 `disabled`。
 
 无论哪种情况，**应用都必须能启动**（这是设计里最重要的一条：日志故障绝不允许升级成启动崩溃）。Settings 的 Logging 一节会在 `degraded` 时显示「日志记录已降级」并给出实际目的地。诊断包的 `environment.txt` 里也会记录同一个状态。
@@ -66,7 +66,7 @@ Settings 里的开关不是可选项：macOS 用户从 Finder 双击启动时**�
 
 ## 导出诊断信息包
 
-菜单 **应用菜单（oh-my-md）→ 导出诊断信息…**（macOS；Windows/Linux 是 **Help → 导出诊断信息…**），或命令面板里的 Export Diagnostics → 确认对话框说明将要包含什么 → 选择 `.zip` 保存位置。
+菜单 **应用菜单（PaperMd）→ 导出诊断信息…**（macOS；Windows/Linux 是 **Help → 导出诊断信息…**），或命令面板里的 Export Diagnostics → 确认对话框说明将要包含什么 → 选择 `.zip` 保存位置。
 
 导出前会尝试送达当前窗口刚产生的日志，最多等待一秒。若日志通道故障，仍继续导出已有记录，因此诊断包可能缺少最近的末尾记录。
 
@@ -77,7 +77,7 @@ Settings 里的开关不是可选项：macOS 用户从 Finder 双击启动时**�
 | `manifest.json` | 包格式版本、生成时间、应用版本、系统/架构、生效日志级别、每个文件的大小与 blake3，以及 `previous_exit`（上次会话结论，见下节） |
 | `version.txt` / `os.txt` | 应用版本 / 系统摘要 |
 | `diagnostics.txt` | 合并后的日志（已脱敏），便于一次读全 |
-| `oh-my-md.log` 及归档 | 逐个日志文件（已脱敏） |
+| `PaperMd.log` 及归档 | 逐个日志文件（已脱敏） |
 | `environment.txt` | webview 版本、语言、dev/release、日志目录、日志降级状态等 |
 | `manifest.json` 的 `skipped_logs` | 无法读取的日志文件清单（名字 + 原因）。为空数组表示本次没有遗漏 |
 | `settings.json` | 你的设置（已脱敏） |
@@ -142,5 +142,5 @@ Settings 里的开关不是可选项：macOS 用户从 Finder 双击启动时**�
 
 1. 打开 **Settings → 日志**，确认没有出现「日志记录已降级」。若已降级，请把提示里给出的实际路径一并说明。
 2. 如果是可复现的问题，先勾选 **启用详细日志**，重启，复现一次，再导出诊断包——详细日志记录了更多边界细节。
-3. **应用菜单（oh-my-md）→ 导出诊断信息…**（macOS；Windows/Linux 是 **Help → 导出诊断信息…**）导出 `.zip`，用一句话说明"发生了什么、期望什么、大概什么时间"，和包一起发出。
+3. **应用菜单（PaperMd）→ 导出诊断信息…**（macOS；Windows/Linux 是 **Help → 导出诊断信息…**）导出 `.zip`，用一句话说明"发生了什么、期望什么、大概什么时间"，分享前先检查包内信息。只有能在原版复现的问题才适合反馈到上游项目。
 4. 如果怀疑是崩溃，先说清上次是怎么退出的（点了退出 / 直接关机 / 强制结束进程）——`session` 行的结论能对上，也能帮维护者确认要读哪一段日志。

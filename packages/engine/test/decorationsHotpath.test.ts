@@ -78,11 +78,11 @@ describe("hoisted static decorations", () => {
     const plain = tagged(SPECS_OF(makeState(doc, [], { anchor: doc.length })), "line:omd-h2")
     expect(plain).toHaveLength(2)
     expect(plain[0].deco).toBe(plain[1].deco)
-    expect(classOf(plain[0])).toBe("omd-h2")
+    expect(classOf(plain[0])).toBe("omd-h2 omd-heading-before omd-heading-after")
 
     const active = tagged(
       SPECS_OF(makeState(doc, [], { anchor: 3 })), "line:omd-h2 omd-h-active")[0]
-    expect(classOf(active)).toBe("omd-h2 omd-h-active")
+    expect(classOf(active)).toBe("omd-h2 omd-h-active omd-heading-before omd-heading-after")
     expect((active.deco.spec as { attributes?: Record<string, string> }).attributes)
       .toEqual({ "data-omd-h": "2" })
     expect(active.deco).not.toBe(plain[0].deco)

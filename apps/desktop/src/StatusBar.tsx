@@ -1,3 +1,4 @@
+import { InterfaceZoomControl } from "./InterfaceZoomControl"
 import { ChevronRight, Settings } from "lucide-react"
 import { useT, type Translator } from "./i18n"
 import { useEditorStatus, type EditorStatusStore } from "./editorStatusStore"
@@ -202,6 +203,7 @@ export function StatusBar(props: {
               : null}
         <span>{cursor}</span>
         <span>{mode}</span>
+        <InterfaceZoomControl statusBar />
       </div>
     </div>
   )

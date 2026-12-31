@@ -47,7 +47,7 @@ test("rendered math block popup has a visible caret, click-to-offset placement, 
   await page.goto(`/e2e/harness.html?doc=${encodeURIComponent(doc)}`)
 
   const mathBody = page.locator(".omd-math .omd-block-body")
-  await expect(mathBody).toHaveAttribute("data-omd-render", "katex")
+  await expect(mathBody).toHaveAttribute("data-omd-render", "mathjax")
 
   // Click near the left-middle (30%) of the rendered KaTeX formula
   const box = await mathBody.boundingBox()

@@ -1,3 +1,4 @@
+// Modified for PaperMd from oh-my-md (Apache-2.0). See NOTICE.
 /**
  * Single source of truth for values that cross the TS ↔ Rust (IPC) boundary or
  * are reused across the desktop app. Keep the values in sync with the named
@@ -6,6 +7,8 @@
  */
 
 export const MAX_IMAGE_BYTES = 10 * 1024 * 1024
+/** Matches the native DOCX container limit. */
+export const MAX_DOCX_BYTES = 32 * 1024 * 1024
 export const SMART_PASTE_STATUS_CHARS = 100_000
 
 export const MAX_RECENTS = 10
@@ -32,8 +35,7 @@ export const RELEASES_URL = "https://github.com/Zuixi/oh-my-md/releases/latest"
  *  `crossLayerConstants.test.ts` pins that every fixed URL uses it. */
 export const REPO_SLUG = "Zuixi/oh-my-md"
 
-/** Project home page shown in About; matches `PROJECT_URL` in
- *  `src-tauri/src/menu.rs` for the native macOS panel. */
+/** Upstream attribution shared by Settings and the application menu. */
 export const PROJECT_URL = `https://github.com/${REPO_SLUG}`
 
 /** The troubleshooting guide: log locations, the diagnostics bundle, and how to
@@ -75,7 +77,11 @@ export const STARTUP_UPDATE_CHECK_MS = 8000
 /** Editor content max width in px; must match `--omd-content-width` in styles.css. */
 export const CONTENT_MAX_WIDTH = 900
 
+/** The preset percentages accepted by the native editor window. */
+export const INTERFACE_ZOOM_STEPS: readonly number[] = [75, 80, 90, 100, 110, 120, 125, 135, 150, 175, 200]
+
 /** localStorage keys used by the desktop host. */
+export const STORAGE_KEY_INTERFACE_ZOOM = "omd-interface-zoom"
 export const STORAGE_KEY_SIDEBAR_OPEN = "omd-sidebar-open"
 export const STORAGE_KEY_OUTLINE_OPEN = "omd-outline-open"
 export const STORAGE_KEY_SIDEBAR_WIDTH = "omd-sidebar-width"
@@ -133,7 +139,7 @@ export const OPEN_SAVE_QUEUE_TIMEOUT_MS = 3000
 
 /** Application log file name stem. Rust derives this from the package name
  *  (`logging.rs::log_file_stem`), so there is no Rust const to guard against. */
-export const LOG_FILE_STEM = "oh-my-md"
+export const LOG_FILE_STEM = "PaperMd"
 
 /** Rotation ceiling per file; must match Rust `LOG_MAX_FILE_BYTES`. */
 export const LOG_MAX_FILE_BYTES = 2 * 1024 * 1024

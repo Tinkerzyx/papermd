@@ -213,6 +213,20 @@ PR/security review.
 | Command safety | Manual `auth_scope` calls + negative tests | Manifest/registry drift test + typed handles | 0/1 |
 | Authorization errors | Typed in parts of the host; P2 cache fixed | One typed error channel with Retry/Re-pick | 0 |
 
+DOCX export now uses an opaque destination: the Rust-owned save picker records
+the existing per-window export authority and mints a random single-use target ID
+(`auth_scope/docx.rs`, at most 16 pending per window). The renderer receives only
+that ID and the display filename. `write_docx_export` consumes the ID, bounds and
+validates the package, revalidates through `auth_scope`, and atomically writes;
+window destruction revokes unused IDs. This is a narrow export-handle migration,
+not a new raw-path binary writer. Tests cover forged IDs, cross-window use,
+reuse, revocation and preservation of an existing file on invalid payloads.
+The production `connect-src` additionally permits the existing `asset:` /
+`http://asset.localhost` transport for export image reads. Its Rust-owned scope
+is unchanged; no external fetch origin or renderer grant is added. Image data
+URLs are decoded locally and loaded through the existing `img-src data:` policy,
+without permitting data/blob fetches or blob image sources.
+
 ## 5. Document and workspace ownership
 
 ### 5.1 Document registry
@@ -293,6 +307,15 @@ status }`.
 
 ## 6. Assets
 
+Read-only system font metadata is a separate native system surface, not document
+authority. `get_word_font_metrics` accepts one or two bounded family names and no
+paths. On macOS, CoreText resolves system descriptors; a native-owned fallback
+enumerates the user and machine font-library directories. The response exposes
+only face names and scalar line metrics, never font bytes or filesystem paths.
+This command neither creates document grants nor serves files through the asset
+protocol. Path-shaped inputs and malformed font tables are rejected in
+`word_font_metrics/tests.rs`; the command inventory classifies it as `system`.
+
 The process-global Tauri asset scope is not an authorization mechanism. Target:
 
 1. Mint a 128-bit CSPRNG token per document grant. The URL form is
@@ -320,6 +343,11 @@ The process-global Tauri asset scope is not an authorization mechanism. Target:
 
 ## 7. Content and network
 
+- PaperMd has no configured release channel. The local derivative omits the
+  upstream endpoint, public key, updater registration and startup adapter.
+  Native update policy denies checks and installs even if a copied setting
+  enables automatic checks. The shared restart and session flush remain available.
+
 - CSP: `script-src 'self'`; no `unsafe-inline`, `unsafe-eval`, remote scripts, or
   `object`/`frame` origins. Keep `create`/`eval` out of the renderer.
 - Tauri capabilities and plugin permissions are part of this boundary. Keep
@@ -329,12 +357,20 @@ The process-global Tauri asset scope is not an authorization mechanism. Target:
   and process lifecycle (`quit_app`, `restart_app`) commands stay Rust-only —
   raw `dialog:*`, `updater:*`, and `process:*` plugin permissions are withheld
   from the renderer and enforced by `tauriConfig.test.ts` + `command-inventory.toml`.
+- `set_interface_zoom` takes one preset percentage. The host applies it only
+  to the invoking editor WebView, excluding export hosts. The renderer cannot
+  name a target window or use a general-purpose WebView mutation capability.
 - Development-only relaxations (dev server origin, broader CSP/connect-src) must
   be gated by build mode and covered by a release check that inspects the
   packaged CSP/capabilities. Never copy a dev exception into
   `tauri.conf.json`.
 - Raw HTML is escaped by default. If HTML preview is added, render it in a
   sandboxed iframe without `allow-scripts`.
+- For paged HTML export, `export/pagedHtml.ts` measures only the existing
+  escaped rich export in a temporary `srcdoc` frame. Its sandbox grants
+  same-origin DOM measurement without scripts. A measurement-only CSP limits
+  images and fonts to data URLs. The frame is removed on success, cancellation
+  or failure. Both standalone layouts retain the no-script export CSP.
 - Mermaid `securityLevel: "strict"`, KaTeX `trust: false`, Shiki output escaped;
   any `innerHTML` sink must be an allowlisted sanitizer output.
 - Link schemes: `http`, `https`, `mailto`; no `javascript:`, `file:`, or

@@ -1,5 +1,6 @@
 import { ViewPlugin, type EditorView, type ViewUpdate } from "@codemirror/view"
 import type { EditorState, Text } from "@codemirror/state"
+import { tableAlignmentLocked } from "./alignment"
 import { cellAt, tableStartAt } from "./navigate"
 import { isTableShownAsSource, tableSourceRevealed } from "./sourceReveal"
 import { isLivePreview } from "../modes/livePreview"
@@ -83,7 +84,7 @@ export function applyTableToolAt(
   col: number,
   act: TableToolAction,
 ): boolean {
-  if (view.state.readOnly) return false
+  if (view.state.readOnly || (act.startsWith("align-") && tableAlignmentLocked(view.state))) return false
   // sliceDoc 对越界区间会截断，因此"长度对不上"也走这条拒绝路径。
   if (view.state.sliceDoc(from, from + source.length) !== source) return false
   const changes = tableToolChanges(act, source, table, row, col)
@@ -206,13 +207,15 @@ export const tableSourceToolbar = ViewPlugin.fromClass(class {
         this.dom.hidden = false
         this.dom.style.top = `${placement.top}px`
         this.dom.style.left = `${placement.left}px`
+        const locked = tableAlignmentLocked(this.view.state)
         for (const btn of this.dom.querySelectorAll<HTMLButtonElement>("button")) {
           const act = btn.dataset.act
           btn.disabled = (act === "insert-row-above" && !placement.canInsertRowAbove)
             || (act === "delete-row" && !placement.canDeleteRow)
             || (act === "delete-col" && !placement.canDeleteCol)
           if (act === "align-left" || act === "align-center" || act === "align-right") {
-            btn.classList.toggle("omd-table-tool-active", act === `align-${placement.align}`)
+            btn.disabled = locked
+            btn.classList.toggle("omd-table-tool-active", !locked && act === `align-${placement.align}`)
           }
         }
       },
@@ -227,7 +230,8 @@ export const tableSourceToolbar = ViewPlugin.fromClass(class {
     }
     // 纯装饰/焦点类更新既不会移动锚点也不改变几何：连表都不用查。
     // 判断放在查询之前 —— 否则每次更新仍要付一次语法树遍历。
-    if (!update.docChanged && !update.selectionSet && !update.viewportChanged && !update.geometryChanged) return
+    if (!update.docChanged && !update.selectionSet && !update.viewportChanged && !update.geometryChanged
+      && tableAlignmentLocked(update.startState) === tableAlignmentLocked(update.state)) return
     const head = update.state.selection.main.head
     // tableStartAt 只取 Table 节点起点，不构建 TableData：浮层定位只需要这个偏移。
     const from = sourceTableStartAt(update.state, head)

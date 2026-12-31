@@ -1,0 +1,9 @@
+.omd-review-addition { color: #8b1e24; text-decoration: none; }
+html[data-theme="dark"] .omd-review-addition { color: #cf7880; }
+.omd-review-addition a,
+.omd-review-addition .omd-link,
+.omd-review-addition .omd-equation-ref,
+.omd-review-addition th,
+.omd-review-addition td,
+.omd-review-addition .shiki,
+.omd-review-addition .shiki span { color: inherit !important; }

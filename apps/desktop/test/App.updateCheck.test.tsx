@@ -169,7 +169,7 @@ describe("App update integration", () => {
     harness.renderApp()
     openPaletteAndRun("check")
     await waitFor(() =>
-      expect(harness.services.notifySuccess).toHaveBeenCalledWith("oh-my-md is up to date."))
+      expect(harness.services.notifySuccess).toHaveBeenCalledWith("PaperMd is up to date."))
     expect(document.querySelector(".update-banner")).toBeNull()
     expect(harness.services.reportError).not.toHaveBeenCalled()
   })
@@ -205,7 +205,7 @@ describe("App update integration", () => {
     fireEvent.click(screen.getByRole("button", { name: "Download update" }))
     await waitFor(() => expect(handle.download).toHaveBeenCalled())
     expect(document.querySelector(".update-banner-message")?.textContent)
-      .toContain("Downloading oh-my-md")
+      .toContain("Downloading PaperMd")
 
     handle.emitDownload({ kind: "snapshot", downloaded: 256, total: 1024, resumed: false })
     await waitFor(() => {

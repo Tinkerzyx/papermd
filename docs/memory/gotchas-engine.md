@@ -27,7 +27,7 @@ Rebuild ranges use `endLine.to + 1` as an **exclusive** end (the next line's `fr
 
 Boundary positions are intentionally different:
 
-- Blank lines emit zero line decorations and keep full natural height at all times, avoiding any layout jitter or viewport jump when entering or leaving an empty line. Never `display:none` a blank line: CM's heightmap and click mapping need a real box. Safe-mode pruning returns blank-line pending ranges like any other span.
+- Ordinary mode keeps blank rows at their natural height, without line decorations. The later opt-in compact mode uses the existing StateField builder's text-only block replacements and command-owned input rows; its navigation filter keeps folded separators out of caret destinations. CSS `display:none` still bypasses CM's heightmap and click mapping. Safe-mode pruning returns gap pending ranges like any other span.
 - Decorative marks fold unconditionally (Route A, see `types.ts`): paired emphasis/strike/highlight/underline/sub/sup/inline-code marks, heading marks, and list marks never flip on caret movement. Link/image/inline-math/footnote reveals use node-level `cursorInside` (same rule in and out of quotes). Editing affordance for folded marks: format toggle commands exported by `format/commands.ts` and Backspace at a folded boundary (mid-line atoms delete whole via `skipAtomic`; line-start marks like `### ` delete one char per press = progressive demotion).
 - QuoteMark is the exception among block marks: it folds unless the **caret** is inside `>` / `> ` itself, so typing `> ` hides the marker while the cursor stays on the same line. Non-empty selections never count as `cursorInside` — selection is visual.
 - Nested quotes take their depth from the innermost `Blockquote` that owns the line (`omd-blockquote-N`). Do not paint every ancestor onto the same line.
@@ -44,6 +44,61 @@ The inclusive boundary is load-bearing: when the user finishes typing a closing 
 Do **not** keep a fenced `CodeWidget` mounted while the caret is inside the block. In-widget `contenteditable` plus `view.dispatch` during CodeMirror's update (blur/`ignoreEvent` keydown) throws `Calls to EditorView.update are not allowed while an update is in progress` and can freeze ArrowUp/Down. Lang fences must unmount to `styleCodeblockLines` when `blockSelected`; native source editing is entered by keyboard (↑/↓) **and by mouse**: the body click handler maps the clicked `span.line` to its content line and dispatches on **click** (not mousedown — browsers fire click after drags too, so a 4px drift guard separates enter-edit from native drag-select-copy; mousedown dispatch would unmount the widget mid-drag). The mousedown coordinate recorder runs in the capture phase so the header's own `stopPropagation` cannot leave stale coordinates. Widget chrome persists in both states: the mounted CodeWidget carries the header, and the editing state renders the same controls via `CodeChromeWidget` over the opening fence line (`buildCodeChromeControls` is shared; the editing header has no copy button — native text is selectable). Fenced content parses with its nested language (`parse/codeLanguages.ts`, lazy LanguageDescriptions) and highlights through `highlight/codeHighlight.ts` (CSS-variable palette, drift-tested in styles.css); lazy-load re-parse is driven by the view's measure loop, so happy-dom tests must `preloadMarkdownCodeLanguages()` first. Fence metadata writes go through `replaceFenceInfo` on the live widget range — constructor `infoFrom`/`contentFrom` drift after a prefix insert. Language picker option nodes must stay connected on `mouseenter` (toggle the active class); `replaceChildren` on hover drops the node under the pointer so a real click never fires. Shiki HTML includes `\n` between `span.line` blocks: if those spans are `display:block`, the extra text nodes become blank line boxes — put `display:flex; flex-direction:column` on `.omd-code pre code` so whitespace-only nodes are not flex items.
 
 Test the start, inside, end-boundary, past-end, and non-empty selection cases before changing either rule.
+
+## Compact gaps need semantic boundaries and an active input row
+
+The compact-mode regressions in `test/compactMode.test.ts` exposed two boundaries
+that hiding rows alone does not solve. Exiting a table into its existing separator
+and typing replaced that separator, so GFM absorbed the prose as another row.
+Compact table exit now creates a standard paragraph around the input position.
+Likewise, Enter at the start of prose must leave the caret in the newly created
+input row; otherwise repeated Enter only accumulates invisible source paragraphs.
+
+A caret can also land in an unparsed blank row before background parsing proves
+it is a separator. Normalizing only explicit selection transactions then folds
+the row under the caret on a parse-only update. The compact selection filter also
+handles those updates, while retaining a command-created input row. Cross-line
+atomic ranges are unnecessary and would change the selection/clipboard contract.
+The desktop browser suite verifies actual row geometry, directional movement and
+source-backed clipboard contents; happy-dom alone cannot establish those facts.
+
+## Distant navigation can precede spacing measurement
+
+The independent-spacing browser fixture initially reached paragraph 900, then
+drifted to around paragraph 980 as the parsed viewport acquired its actual line
+heights. The caret row remained as a detached cursor viewport. Applying vertical
+padding through viewport-only font decorations made that geometry dependent on
+the drawn ranges. Direct StateField spacing classes keep layout ownership stable,
+but a distant explicit scroll can still finish before the new parse/window and
+height measurements do.
+
+`navigation/layoutScroll.ts` retains that transient navigation intent until the
+local parse/window and two visible measurements agree, with a bounded frame budget.
+It never changes source or selection, and stops on wheel/touch/pointer input,
+document or selection identity changes, hidden views, and destruction. Browser
+`e2e/element-spacing.spec.ts` checks distant jumps with nonzero paragraph spacing,
+typing latency, and a document replacement while a prior intent is pending.
+Arm correction through the public scroll handler and read geometry only inside
+`requestMeasure`; the handler runs during CodeMirror's update phase. A capture
+scroll listener and cancellation identity prevent an already queued correction
+from overriding a manual return to the start (`e2e/outline-hover.spec.ts`). Do not
+treat every scroll offset change as user input: native height anchoring also
+changes offsets while the viewport settles.
+
+## Block content inside an inline image wrapper can create a phantom row
+
+A block-displayed generated caption inside the image's inline `span` split the
+surrounding inline flow. CodeMirror's zero-width caret buffers then occupied a
+separate line after the caption (25.6 px at the default font size/line height).
+That whitespace was not present in the Markdown. Clicking its source boundary
+could reveal only the attached figure label while the image stayed rendered.
+
+Keep the figure wrapper an inline-block with bottom alignment in the host CSS;
+do not hide or remove CodeMirror's caret buffers. In `decorations/inline.ts`, a
+caret in a standalone image's attached label reveals the same image source as
+caret entry into the image itself. Reuse `figureCandidate` and keep nonempty
+selection semantics intact. The geometry and source-editing regressions live in
+desktop `e2e/figure-caption-layout.spec.ts` and engine `test/figureSource.test.ts`.
 
 ## Engine is React-free, not DOM-free
 
@@ -239,7 +294,7 @@ Facts to remember:
 The GFM render parser accepts ragged rows (missing tail cells) and escaped pipes, while the edit model (`tables/model.ts::tableDataFromNode`) is stricter: it needs a real header + separator, and a ragged row's missing tail is a `null` cell in `TableData`. The preview grid therefore shows synthetic cells that have no source slot — they render with `omd-table-cell-missing` / `aria-disabled="true"`, never take a toolbar hover target, and are skipped by source-mode navigation because `tables/navigate.ts::slotsOf` only emits slots that have a source range. That visibility-without-editability is intentional; refining ragged cells (e.g. filling slots on Tab) is a deferred manual-check follow-up, never hidden support.
 
 - **Never restore a whole-table `splitCells`/serialize parser for edits.** All structural helpers (`insertTableRow`, `insertTableColumn`, `deleteTableRow`, `deleteTableColumn`, `setTableColumnAlignment`) return table-relative `TableSourceChange` ranges; `tables/sourceToolbar.ts::applyTableToolAt` converts them to absolute offsets, so every source byte outside the edited row/column — spacing, one-sided outer pipes, alignment markers, quote/list prefixes — stays byte-identical.
-- **Rendered-toolbar targets come from hover, never from remembered state.** `TableWidget` records row/col on `td/th` `mouseover`, keeps the buttons `disabled` until `hasRowCol()`, and each click calls `applyTableToolAt(view, livePos(), src, table, row, col, act)`. That core re-checks `(from, source)` against the live document and returns `false` on any mismatch — a widget that rendered before an unrelated edit must never write its stale offsets. Never re-add a pending-action queue: a remembered target that outlives the click is how two views "steal" each other's edits.
+- **Crossing a table on the way to its toolbar can redirect a delete.** Keep the edited cell as the target until its input closes. Test by hovering a different header before clicking a button, since a direct browser click skips intermediate mouse events. Outside a session, `TableWidget` records row/col on `td/th` `mouseover`, keeps the buttons `disabled` until `hasRowCol()`, and each click calls `applyTableToolAt(view, livePos(), src, table, row, col, act)`. That core re-checks `(from, source)` against the live document and returns `false` on any mismatch — a widget that rendered before an unrelated edit must never write its stale offsets. Never re-add a pending-action queue: a remembered target that outlives the click is how two views "steal" each other's edits.
 - **Real `EditorView` tests are mandatory.** Mock dispatch proves the transaction shape, but only a real view proves hover → toolbar → `applyTableToolAt` lands on the right table/row/column after a widget passes through `updateDOM` instance rotation (`view.test.ts`, `tableUpdateDOM.test.ts`, and `tables.test.ts`'s two-view isolation case); `exceptionSink` must stay empty across rebuilds.
 
 ## A focused table must skip its subtree after emitting source lines

@@ -37,8 +37,8 @@ async function waitFor(selector: string, view: EditorView, timeout = 3000) {
 async function waitForTex(view: EditorView, tex: string, timeout = 3000) {
   const started = Date.now()
   while (Date.now() - started < timeout) {
-    const ann = view.dom.querySelector(".omd-math .omd-block-body annotation")
-    if (ann && ann.textContent === tex) return ann
+    const ann = view.dom.querySelector<HTMLElement>(".omd-math .omd-block-body[data-omd-render=mathjax]")
+    if (ann && ann.dataset.latex === tex) return ann
     await tick(20)
   }
   return null

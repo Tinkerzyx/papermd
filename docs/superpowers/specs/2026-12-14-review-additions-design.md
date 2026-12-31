@@ -1,0 +1,11 @@
+# CriticMarkup addition review
+
+Support the existing `{++content++}` addition syntax without changing its source semantics. Source mode exposes both delimiters. Live Preview hides matched delimiters and renders the content in muted dark red, including nested inline formatting, headings, table cells and enclosing block math. Code, math source, front matter and raw HTML contain literal syntax and do not create review targets. Unmatched or escaped markers remain source text. Standalone marker boundary nodes prevent closing markers from becoming table rows.
+
+The existing versioned math/table worker extracts full-document addition ranges from the same incremental Markdown tree. The lexical delimiter reader is shared with the inline dialect extension. Inline contexts cache their range maps to avoid repeated scans for sibling additions. Main-thread typing maps current decorations; fresh indexes refresh visible decorations and widget colors. No synchronous whole-document scan or forced parse is introduced in commands.
+
+The editor side rail has a short separator below its existing outline/source/live actions, followed by Previous Revision (SquareChevronLeft), Next Revision (SquareChevronRight), and Accept Selected Revisions (StickyNoteCheck). Navigation uses document order and wraps at either end. It moves the cursor into the revision content and scrolls it into view.
+
+Acceptance preserves content and removes only matched opening/closing delimiters. A collapsed cursor strictly inside a range, or a selection inside one range, accepts the nearest enclosing revision. A non-empty selection crossing multiple revision ranges accepts all touched ranges; fully covered nested ranges are accepted together. Outside cursors and non-intersecting selections do nothing. One acceptance is one undoable edit and respects read-only state. Multiple selection ranges deduplicate targets.
+
+Actions requested while indexing capture the immutable document and selection. Publication executes them only if both identities still match; changed documents, changed selections and destroyed views cancel pending actions. Preview does not silently accept changes. Existing HTML exports retain colored review content and omit matched markers. This milestone does not implement deletion, substitution, comments, automatic change tracking or Word export.

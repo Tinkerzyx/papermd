@@ -1,3 +1,4 @@
+// Modified for PaperMd from oh-my-md (Apache-2.0). See NOTICE.
 //! Application logging: level policy, log-directory probing, and the
 //! session-boundary record used to reconstruct the previous run's outcome.
 //!
@@ -145,7 +146,7 @@ pub fn fallback_dir() -> PathBuf {
 /// PID-suffixed so a leftover fallback file from a crashed run cannot block
 /// the next one.
 pub fn fallback_file_stem() -> String {
-    format!("oh-my-md-{}", std::process::id())
+    format!("PaperMd-{}", std::process::id())
 }
 
 /// Answers "can this process actually write here?" by writing.

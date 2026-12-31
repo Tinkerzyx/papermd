@@ -1,3 +1,7 @@
+import { applyObjectTypography } from "./objectTypographyCss"
+import { applyHeadingTypography } from "./headingTypographyCss"
+import { applyBodyTypography } from "./bodyTypography"
+import { applyElementSpacing } from "./elementSpacing"
 /**
  * Shell appearance and persistence effects: font variables, theme + native
  * window appearance, typewriter/focus dataset flags, sidebar/outline
@@ -45,10 +49,22 @@ export function useDocumentAppearance(input: {
   const { settings, theme, themeSyncReady, customCss, typewriter, focusMode, services } = input
 
   useEffect(() => {
-    document.documentElement.style.setProperty("--omd-font-size", `${settings.fontSize}px`)
+    const stopFontMeasurement = applyBodyTypography(settings, services.getWordFontMetrics)
+    document.documentElement.style.setProperty("--omd-font-size", `${settings.fontSizePt}pt`)
     document.documentElement.style.setProperty("--omd-line-height", `${settings.lineHeight}`)
     document.documentElement.style.setProperty("--omd-font-family", settings.fontFamily)
-  }, [settings.fontSize, settings.lineHeight, settings.fontFamily])
+    return stopFontMeasurement
+  }, [settings.documentLineGrid, settings.fontSizePt, settings.lineHeight, settings.fontFamily, settings.chineseFontFamily, settings.westernFontFamily, settings.paragraphIndent, settings.paragraphAlignment, settings.paragraphLineSpacing])
+
+  useEffect(() => applyHeadingTypography(settings, services.getWordFontMetrics),
+    [settings.documentLineGrid, settings.headingTypography, settings.fontSizePt, settings.lineHeight, settings.fontFamily, services.getWordFontMetrics])
+
+  useEffect(() => applyObjectTypography(settings, services.getWordFontMetrics),
+    [settings.objectTypography, settings.fontSizePt, settings.lineHeight, settings.chineseFontFamily, settings.westernFontFamily, services.getWordFontMetrics])
+
+  useEffect(() => {
+    applyElementSpacing(settings.elementSpacingPt, settings.fontSizePt)
+  }, [settings.elementSpacingPt, settings.fontSizePt])
 
   useEffect(() => {
     applyTheme(theme, customCss)

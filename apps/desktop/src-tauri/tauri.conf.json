@@ -1,8 +1,9 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "oh-my-md",
+  "productName": "PaperMd",
+  "mainBinaryName": "PaperMd",
   "version": "0.1.10",
-  "identifier": "md.ohmy.desktop",
+  "identifier": "local.papermd.desktop",
   "build": {
     "beforeDevCommand": "pnpm dev",
     "devUrl": "http://127.0.0.1:9420",
@@ -13,14 +14,14 @@
     "windows": [
       {
         "label": "main",
-        "title": "oh-my-md",
+        "title": "PaperMd",
         "additionalBrowserArgs": "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,HideCursorWhileTyping",
         "width": 800,
         "height": 600
       }
     ],
     "security": {
-      "csp": "default-src 'self' ipc: http://ipc.localhost; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' asset: http://asset.localhost data: https:; font-src 'self' data:; connect-src ipc: http://ipc.localhost; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+      "csp": "default-src 'self' ipc: http://ipc.localhost; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' asset: http://asset.localhost data: https:; font-src 'self' data:; connect-src ipc: http://ipc.localhost asset: http://asset.localhost; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
       "assetProtocol": {
         "enable": true,
         "scope": []
@@ -30,10 +31,20 @@
   "bundle": {
     "active": true,
     "targets": "all",
-    "publisher": "oh-my-md Contributors",
+    "publisher": "PaperMd",
     "category": "DeveloperTool",
-    "shortDescription": "Fast, source-faithful Markdown editor",
-    "createUpdaterArtifacts": true,
+    "shortDescription": "PaperMd, a Markdown editor for academic writing derived from oh-my-md",
+    "copyright": "Based on oh-my-md. Copyright 2026 oh-my-md contributors. Modified for PaperMd.",
+    "createUpdaterArtifacts": false,
+    "macOS": {
+      "signingIdentity": "-"
+    },
+    "resources": {
+      "../../../LICENSE": "licenses/LICENSE",
+      "../../../NOTICE": "licenses/NOTICE",
+      "../../../THIRD_PARTY_NOTICES.md": "licenses/THIRD_PARTY_NOTICES.md",
+      "../DEPENDENCY_LICENSES.txt": "licenses/DEPENDENCY_LICENSES.txt"
+    },
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
@@ -49,7 +60,8 @@
           "mdx"
         ],
         "name": "Markdown Document",
-        "role": "Editor"
+        "role": "Editor",
+        "rank": "Alternate"
       }
     ],
     "windows": {
@@ -76,14 +88,6 @@
         "bannerPath": "icons/wix-banner.bmp",
         "dialogImagePath": "icons/wix-dialog.bmp"
       }
-    }
-  },
-  "plugins": {
-    "updater": {
-      "endpoints": [
-        "https://zuixi.github.io/oh-my-md/updates/stable/latest.json"
-      ],
-      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEUxNEIyRDIyNUExRTY5QgpSV1NiNXFFbDBySVVEaWFnYi9SWU1nWW1Wb2V5U3VMd2FscnQvQ0ZmU2wyQkVPMHhFWjE1ZVluTwo="
     }
   }
 }

@@ -16,6 +16,8 @@ use std::ffi::OsString;
 use std::path::{Component, Path, PathBuf};
 use std::sync::{LazyLock, Mutex};
 
+pub(crate) mod docx;
+
 /// Scope for call sites with no window; never means "anything is allowed".
 const INTERNAL_SCOPE: &str = "test";
 
@@ -42,6 +44,7 @@ struct WindowAuth {
     files: Vec<PathBuf>,
     css_files: Vec<PathBuf>,
     export_targets: Vec<PathBuf>,
+    docx_targets: Vec<(String, PathBuf)>,
     /// Documents the host opened read-only (huge tier). Lives and dies with the
     /// window, like every other grant.
     read_only_files: Vec<PathBuf>,

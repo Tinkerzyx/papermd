@@ -197,6 +197,15 @@ CoreText, which is thread-safe for read-only enumeration:
 read the `kCTFontFamilyNameAttribute` attribute (via `objc2-core-text` /
 `objc2-core-foundation`, already Cargo dependencies).
 
+`CTFont::with_name` can silently return Helvetica for a requested family that
+the process cannot see, including newly installed user fonts. A successful
+constructor is not proof of font identity. `word_font_metrics/macos.rs` matches
+regular descriptors by family/PostScript/full name, checks native-owned font
+library descriptors when necessary and reports unavailable instead of accepting
+substitution. Also do not read the first same-named font file found on disk:
+the Office-bundled and system-resolved Times New Roman faces can have different
+vertical tables. Calibrate the face actually used by the renderer.
+
 The other platforms follow the same shape: Windows uses DirectWrite
 (`GetSystemFontCollection` on the shared factory, callable from any thread,
 en-US preferred name); Linux shells out to `fc-list : family` best-effort and

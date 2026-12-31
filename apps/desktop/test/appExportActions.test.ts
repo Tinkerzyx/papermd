@@ -1,7 +1,7 @@
 import { describe, expect, it, vi, beforeEach } from "vitest"
 import { EditorState } from "@codemirror/state"
 import type { EditorView } from "@codemirror/view"
-import { exportRichHtml } from "@omd/engine"
+import { DEFAULT_PRINT_SETUP, exportRichHtml } from "@omd/engine"
 import { setLocale, t } from "../src/i18n"
 import { exportCurrent, type ExportRenderOptions } from "../src/appExportActions"
 import type { DesktopServices } from "../src/desktopServices"
@@ -180,6 +180,20 @@ describe("exportCurrent", () => {
         }),
       }),
     )
+  })
+
+  it("keeps image capture independent of paper and PDF independent of image presets", async () => {
+    const services = makeServices()
+    const page = { ...DEFAULT_PRINT_SETUP, paper: "letter", orientation: "landscape", headerFooter: true, headerTitle: "Notes" } as const
+    const options = { ...renderOptions(), page, htmlLayout: "paged", width: 1920, scale: 3 } as const
+    await exportCurrent(services, makeView(), "pdf", {}, undefined, undefined, options)
+    await exportCurrent(services, makeView(), "png", {}, undefined, undefined, options)
+    const calls = vi.mocked(services.exportPreview!).mock.calls
+    expect(calls[0].slice(2, 5)).toEqual(["pdf", 2, 800])
+    expect(calls[0][6]).toMatchObject(page)
+    expect(calls[1].slice(2, 5)).toEqual(["png", 3, 1920])
+    expect(calls[1][6]).toMatchObject({ paper: "a4", headerFooter: false })
+    expect(vi.mocked(exportRichHtml).mock.calls.map(call => call[1]?.standaloneLayout)).toEqual([undefined, undefined])
   })
 
 it("threads customCss into exportRichHtml options", async () => {
@@ -469,6 +483,7 @@ describe("exportCurrent document hardening", () => {
     const html = firstWriteFileArgument(await exportWithRealEngine("html"))
     expect(html).toContain("Content-Security-Policy")
     expect(html).not.toContain("__omdExportReady")
+    expect(html).not.toContain("@page{")
   })
 
   it("keeps the ready handshake for native PDF and PNG exports under a hash-pinned CSP", async () => {

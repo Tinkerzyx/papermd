@@ -1,4 +1,7 @@
+/* Modified for PaperMd from oh-my-md (Apache-2.0). See NOTICE. */
+@import "../../../packages/engine/src/review/styles.css";
 @import "katex/dist/katex.min.css";
+@import "../../../packages/engine/src/math/styles.css";
 
 :root,
 html[data-theme="light"] {
@@ -149,7 +152,7 @@ html, body, #root {
 button, input, select, textarea { font-family: inherit; }
 .editor-host .cm-content {
   font-family: var(--omd-font-family, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif);
-  font-size: var(--omd-font-size, 16px);
+  font-size: var(--omd-font-size, 12pt);
   line-height: var(--omd-line-height, 1.6);
   color: var(--omd-fg);
 }
@@ -215,15 +218,73 @@ button, input, select, textarea { font-family: inherit; }
 .editor-host .cm-editor .cm-content :focus {
   caret-color: var(--omd-cursor) !important;
 }
-/* 六级单调递减（Typora github 主题同构）：px 换算 27/22.5/18.8/16.9/15/13.1。
-h4 不取 Typora 的 1em —— 源编辑器里整行加粗的正文会与 1em 的 h4 撞脸，1.125em 独立成档。
-h6 低于正文仍可读作标题：bold + 降饱和（Typora 同款手法）。 */
-.editor-host .omd-h1 { font-size: 1.8em;   font-weight: 700; }
-.editor-host .omd-h2 { font-size: 1.5em;   font-weight: 700; }
-.editor-host .omd-h3 { font-size: 1.25em;  font-weight: 700; }
-.editor-host .omd-h4 { font-size: 1.125em; font-weight: 700; }
-.editor-host .omd-h5 { font-size: 1em;     font-weight: 700; }
-.editor-host .omd-h6 { font-size: 0.875em; font-weight: 700; color: var(--omd-quote); }
+/* Legacy heading scales remain defaults; each level accepts canonical point overrides. */
+.editor-host .omd-h1 {
+  font-family: var(--omd-h1-font-family, var(--omd-font-family));
+  text-align: var(--omd-h1-align, left);
+  text-align-last: var(--omd-h1-align-last, auto);
+  text-indent: var(--omd-h1-indent, 0ic);
+  line-height: var(--omd-h1-line-height, inherit);
+  min-height: 0;
+  font-size: var(--omd-h1-font-size, 1.8em); font-weight: 700;
+  --omd-heading-before: var(--omd-space-h1-before, 0pt);
+  --omd-heading-after: var(--omd-space-h1-after, 0pt);
+}
+.editor-host .omd-h2 {
+  font-family: var(--omd-h2-font-family, var(--omd-font-family));
+  text-align: var(--omd-h2-align, left);
+  text-align-last: var(--omd-h2-align-last, auto);
+  text-indent: var(--omd-h2-indent, 0ic);
+  line-height: var(--omd-h2-line-height, inherit);
+  min-height: 0;
+  font-size: var(--omd-h2-font-size, 1.5em); font-weight: 700;
+  --omd-heading-before: var(--omd-space-h2-before, 0pt);
+  --omd-heading-after: var(--omd-space-h2-after, 0pt);
+}
+.editor-host .omd-h3 {
+  font-family: var(--omd-h3-font-family, var(--omd-font-family));
+  text-align: var(--omd-h3-align, left);
+  text-align-last: var(--omd-h3-align-last, auto);
+  text-indent: var(--omd-h3-indent, 0ic);
+  line-height: var(--omd-h3-line-height, inherit);
+  min-height: 0;
+  font-size: var(--omd-h3-font-size, 1.25em); font-weight: 700;
+  --omd-heading-before: var(--omd-space-h3-before, 0pt);
+  --omd-heading-after: var(--omd-space-h3-after, 0pt);
+}
+.editor-host .omd-h4 {
+  font-family: var(--omd-h4-font-family, var(--omd-font-family));
+  text-align: var(--omd-h4-align, left);
+  text-align-last: var(--omd-h4-align-last, auto);
+  text-indent: var(--omd-h4-indent, 0ic);
+  line-height: var(--omd-h4-line-height, inherit);
+  min-height: 0;
+  font-size: var(--omd-h4-font-size, 1.125em); font-weight: 700;
+  --omd-heading-before: var(--omd-space-h4-before, 0pt);
+  --omd-heading-after: var(--omd-space-h4-after, 0pt);
+}
+.editor-host .omd-h5 {
+  font-family: var(--omd-h5-font-family, var(--omd-font-family));
+  text-align: var(--omd-h5-align, left);
+  text-align-last: var(--omd-h5-align-last, auto);
+  text-indent: var(--omd-h5-indent, 0ic);
+  line-height: var(--omd-h5-line-height, inherit);
+  min-height: 0;
+  font-size: var(--omd-h5-font-size, 1em); font-weight: 700;
+  --omd-heading-before: var(--omd-space-h5-before, 0pt);
+  --omd-heading-after: var(--omd-space-h5-after, 0pt);
+}
+.editor-host .omd-h6 {
+  font-family: var(--omd-h6-font-family, var(--omd-font-family));
+  text-align: var(--omd-h6-align, left);
+  text-align-last: var(--omd-h6-align-last, auto);
+  text-indent: var(--omd-h6-indent, 0ic);
+  line-height: var(--omd-h6-line-height, inherit);
+  min-height: 0;
+  font-size: var(--omd-h6-font-size, 0.875em); font-weight: 700; color: var(--omd-quote);
+  --omd-heading-before: var(--omd-space-h6-before, 0pt);
+  --omd-heading-after: var(--omd-space-h6-after, 0pt);
+}
 /* 光标所在标题行的级别徽标（折叠的 `#` 唯一替代线索）：overlay 定位零宽，
 不推动正文 —— 行宽不抖动是路线 A 的核心不变量。仅编辑态可见，阅读态零噪音。
 锚定：伪元素挂在行首 left:0，向左平移进 .cm-content 的 24px 左内边距（gap 8px
@@ -234,7 +295,7 @@ h6 低于正文仍可读作标题：bold + 降饱和（Typora 同款手法）。
   content: "H" attr(data-omd-h);
   position: absolute;
   left: 0;
-  top: 50%;
+  top: calc(50% + (var(--omd-line-space-before, 0px) - var(--omd-line-space-after, 0px)) / 2);
   transform: translate(calc(-100% - 8px), -50%);
   font-size: 10px;
   font-weight: 600;
@@ -433,7 +494,9 @@ h6 低于正文仍可读作标题：bold + 降饱和（Typora 同款手法）。
 }
 .editor-host .omd-table {
   max-width: 100%;
-  padding: 0.8em 0;
+  padding: 0;
+  padding-top: var(--omd-space-table-before, 0.8em);
+  padding-bottom: var(--omd-space-table-after, 0.8em);
 }
 /* 源码态表格：等宽 + 底色 + 左边线。不用 padding（会改变行内起始位置），
    左边线也不能用 border-left：边框参与布局，2px 会把整张网格（连同光标）推到
@@ -455,8 +518,9 @@ h6 低于正文仍可读作标题：bold + 降饱和（Typora 同款手法）。
   border-radius: 6px;
   border: 1px solid var(--omd-border);
 }
-.editor-host .omd-table .omd-block-edit { top: calc(0.8em + 5px); right: 6px; z-index: 3; }
+.editor-host .omd-table .omd-block-edit { top: calc(var(--omd-space-table-before, 0.8em) + 5px); right: 6px; z-index: 3; }
 .editor-host .omd-table table {
+  font-family: var(--omd-body-font-family, var(--omd-font-family));
   width: 100%;
   border-collapse: collapse;
   table-layout: auto;
@@ -467,7 +531,7 @@ h6 低于正文仍可读作标题：bold + 降饱和（Typora 同款手法）。
 .editor-host .omd-table:has(.omd-table-cell-input) table { table-layout: fixed; }
 .editor-host .omd-table th, .editor-host .omd-table td {
   border: 1px solid var(--omd-border);
-  padding: 6px 8px;
+  padding: 4.5pt 6pt;
   vertical-align: top;
   word-break: normal;
   overflow-wrap: anywhere;
@@ -529,6 +593,16 @@ h6 低于正文仍可读作标题：bold + 降饱和（Typora 同款手法）。
   color: var(--omd-fg);
   border-color: var(--omd-link);
   background: color-mix(in srgb, var(--omd-link) 12%, transparent);
+}
+.editor-host .omd-table .omd-table-target {
+  --omd-table-target-color: var(--omd-link);
+}
+.editor-host .omd-table .omd-table-delete-target {
+  --omd-table-target-color: var(--omd-error-fg);
+}
+.editor-host .omd-table :is(td, th).omd-table-target,
+.editor-host .omd-table .omd-table-target :is(td, th) {
+  background-image: linear-gradient(color-mix(in srgb, var(--omd-table-target-color) 16%, transparent) 0 100%);
 }
 /* Synthetic ragged cells (no source slot) read as inert placeholders. */
 .editor-host .omd-table td.omd-table-cell-missing {
@@ -868,7 +942,13 @@ h6 低于正文仍可读作标题：bold + 降饱和（Typora 同款手法）。
   font-size: 0.85em;
   line-height: inherit;
 }
-.editor-host .omd-math { overflow-x: auto; padding: 4px 0; cursor: pointer; }
+.editor-host .omd-math {
+  overflow-x: auto;
+  padding: 0;
+  padding-top: var(--omd-space-formula-before, 3pt);
+  padding-bottom: var(--omd-space-formula-after, 3pt);
+  cursor: pointer;
+}
 .editor-host .omd-block.omd-math:hover { background: var(--omd-code-bg); border-radius: 6px; }
 /* 列表深度落在块 widget 自己身上（引擎 applyBlockEmbed 写在 widget 根），而这些
    合写规则（.omd-block / .omd-math / .omd-table / .omd-code 都是后写的同权重声明）
@@ -1275,54 +1355,95 @@ h6 低于正文仍可读作标题：bold + 降饱和（Typora 同款手法）。
 /* About dialog (in-app Help menu; macOS uses the native app menu). The
    dialog box itself reuses the settings surface, narrowed to a compact card. */
 .about-dialog {
-  width: min(360px, 90vw);
-  max-height: 85vh;
+  width: min(510px, 92vw);
+  max-height: 86vh;
   background: var(--omd-bg);
   border: 1px solid var(--omd-border);
-  border-radius: 10px;
+  border-radius: 12px;
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
   display: flex;
   flex-direction: column;
   overflow: hidden;
 }
-.about-body {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 7px;
-  padding: 26px 24px 18px;
-}
-.about-icon {
-  width: 88px;
-  height: 88px;
-  margin-bottom: 2px;
-}
-.about-name {
-  margin: 0;
-  font-size: 19px;
-  font-weight: 700;
-}
-.about-version,
-.about-build,
-.about-platform {
-  margin: 0;
+.about-body { padding: 20px 24px; overflow: auto; }
+.paper-about {
+  display: grid;
+  gap: 17px;
+  min-width: 0;
+  color: var(--omd-fg);
   font-size: 13px;
-  color: var(--omd-muted);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  user-select: text;
 }
+.paper-about > * { min-width: 0; }
+.paper-about-header {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--omd-border);
+}
+.paper-about-header > div { min-width: 0; }
+.paper-about .about-icon { width: 64px; height: 64px; flex-shrink: 0; }
+.paper-about h3 { margin: 0; font-size: 23px; letter-spacing: -0.6px; line-height: 1.35; }
+.paper-about h4 { margin: 0 0 5px; font-weight: 600; font-size: 14px; }
+.paper-about p { margin: 4px 0; }
+.paper-about-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
+  color: var(--omd-muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.paper-about-terms { color: var(--omd-muted); }
 .about-link {
-  margin-top: 4px;
-  border: none;
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  border: 0;
   background: none;
   padding: 0;
   font: inherit;
-  font-size: 13px;
   color: var(--omd-link);
   cursor: pointer;
-  text-decoration: underline;
-  text-underline-offset: 2px;
 }
-.about-link:hover {
-  opacity: 0.8;
+.about-link:hover { text-decoration: underline; }
+.paper-about-notices {
+  margin-top: 10px;
+  border: 1px solid var(--omd-border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.paper-about-notices details + details { border-top: 1px solid var(--omd-border); }
+.paper-about-notices summary {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 10px;
+  cursor: pointer;
+  user-select: none;
+  list-style: none;
+}
+.paper-about-notices summary::-webkit-details-marker { display: none; }
+.paper-about-notices summary:hover { background: var(--omd-code-bg); }
+.paper-about-notices summary:focus-visible, .paper-about-notices pre:focus-visible {
+  outline: 2px solid var(--omd-link);
+  outline-offset: -2px;
+}
+.paper-about-notices summary svg { color: var(--omd-muted); flex-shrink: 0; }
+.paper-about-notices details[open] summary svg { transform: rotate(90deg); }
+.paper-about-notices pre {
+  margin: 0;
+  padding: 10px 13px;
+  max-height: min(250px, 37vh);
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: var(--omd-code-bg);
+  font: 12px/1.55 var(--omd-font-family-mono);
+  user-select: text;
 }
 .about-actions {
   display: flex;
@@ -1342,31 +1463,33 @@ h6 低于正文仍可读作标题：bold + 降饱和（Typora 同款手法）。
 .about-close-btn:hover {
   background: var(--omd-border);
 }
-/* Outline toggle strip — always-visible column between sidebar-secondary and editor */
+/* Vertical editor rail between the outline panel and editor. */
 .outline-toggle-strip {
-  width: 28px;
+  width: calc(var(--omd-tool-btn-size) + 4px);
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
   padding-top: 8px;
-  background: var(--omd-bg);
+  background: #F7F7F7;
   position: relative;
 }
-.outline-toggle-btn {
-  position: sticky;
-  top: 8px;
+.editor-side-button {
   display: flex; align-items: center; justify-content: center;
   width: var(--omd-tool-btn-size); height: var(--omd-tool-btn-size); border-radius: 4px;
   border: none; background: transparent; cursor: pointer;
-  color: var(--omd-muted);
+  color: #666666;
   transition: background 0.15s, color 0.15s;
 }
-.outline-toggle-btn:hover { background: var(--omd-row-hover); color: var(--omd-fg); }
-.outline-toggle-btn:focus-visible {
+.editor-side-button:hover:not(:disabled) { background: rgba(0, 0, 0, 0.05); color: #1a1a1a; }
+.editor-compact-button[aria-checked="true"] { background: rgba(0, 0, 0, 0.05); color: #1a1a1a; }
+.editor-side-button:focus-visible {
   outline: 2px solid var(--omd-link); outline-offset: 1px;
 }
-.outline-toggle-btn.is-active { background: var(--omd-row-hover); color: var(--omd-fg); }
+.editor-side-button:disabled { opacity: 0.4; cursor: default; }
+
+.sidebar-secondary { --outline-header-height: 28px; }
+.outline-hover-popover { --outline-header-height: 26px; }
 
 /* Hover popover for quick outline inspection */
 .outline-hover-popover {
@@ -1384,23 +1507,6 @@ h6 低于正文仍可读作标题：bold + 降饱和（Typora 同款手法）。
   z-index: 50;
   overflow: hidden;
   animation: omd-fade-in 0.12s ease-out;
-}
-.outline-hover-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 6px 10px;
-  border-bottom: 1px solid var(--omd-border);
-  background: var(--omd-chrome);
-  font-size: 11px;
-}
-.outline-hover-title {
-  font-weight: 600;
-  color: var(--omd-fg);
-}
-.outline-hover-hint {
-  color: var(--omd-muted);
-  font-size: 10px;
 }
 .outline-hover-body {
   padding: 4px 0;
@@ -1447,6 +1553,24 @@ h6 低于正文仍可读作标题：bold + 降饱和（Typora 同款手法）。
   flex-shrink: 0;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
+}
+.statusbar-zoom {
+  appearance: none;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  border-radius: 4px;
+  cursor: pointer;
+  text-align: center;
+  padding: 2px 4px;
+  min-width: 5ch;
+}
+.statusbar-zoom:hover,
+.statusbar-zoom:focus-visible {
+  color: var(--omd-fg);
+  background: var(--omd-border);
 }
 .statusbar-action-btn {
   display: inline-flex;
@@ -2024,6 +2148,7 @@ body.omd-resizing-sidebar .sidebar-primary { transition: none; }
      panels read as one consistent chrome column. The outline panel has no
      drag resizer — fixed width, no --omd-sidebar-width binding (that var
      tracks the primary sidebar's live drag width). */
+  scroll-padding-top: var(--outline-header-height);
   width: 230px; min-width: 0; overflow: auto;
   border-right: 1px solid var(--omd-border);
   background: var(--omd-chrome); font-size: 13px;
@@ -2036,9 +2161,11 @@ body.omd-resizing-sidebar .sidebar-primary { transition: none; }
   overflow: hidden;
 }
 /* Fade content in late / out early so the width animation never shows squished text. */
+.sidebar-secondary .outline-header,
 .sidebar-secondary .outline {
   transition: opacity 0.1s ease 0.1s;
 }
+.sidebar-secondary.is-hidden .outline-header,
 .sidebar-secondary.is-hidden .outline {
   opacity: 0;
   transition-delay: 0s;
@@ -2071,6 +2198,28 @@ body.omd-resizing-sidebar .sidebar-primary { transition: none; }
   display: flex; align-items: center; justify-content: space-between; gap: 6px;
   padding: 8px 8px 6px; font-size: 12px; font-weight: 600; color: var(--omd-muted);
   flex-shrink: 0;
+}
+.outline-header {
+  position: sticky; top: 0; z-index: 2;
+  box-sizing: border-box; height: var(--outline-header-height);
+  background: var(--omd-chrome); border-bottom: 1px solid var(--omd-border);
+  padding: 0 10px 0 12px; white-space: nowrap;
+}
+.outline-levels {
+  display: flex; gap: 2px;
+}
+.outline-levels button {
+  box-sizing: border-box; padding: 2px 3px;
+  border: 1px solid var(--omd-border); border-radius: 3px; background: transparent;
+  font: inherit; font-size: 10px; line-height: 1.2;
+  color: var(--omd-muted); cursor: pointer;
+}
+.outline-levels button[aria-pressed="true"],
+.outline-levels button:hover {
+  background: var(--omd-row-hover);
+}
+.outline-levels button:focus-visible {
+  outline: 2px solid var(--omd-link); outline-offset: -1px;
 }
 .sidebar-title-left {
   display: flex; align-items: center; gap: 6px; min-width: 0; flex: 1 1 auto;
@@ -2667,6 +2816,10 @@ html[data-focus="on"] .cm-line:not(.cm-activeLine) { opacity: 0.35; }
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
+/* Point fields reserve three digits and a decimal point; longer values remain editable. */
+.settings-input-pt { box-sizing: content-box; width: 3.5ch; flex: none; appearance: textfield; text-align: center; }
+.settings-input-pt::-webkit-inner-spin-button,
+.settings-input-pt::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 .settings-row input[type="text"]:focus,
 .settings-row input[type="number"]:focus,
 .settings-row select:focus {
@@ -2749,6 +2902,19 @@ html[data-focus="on"] .cm-line:not(.cm-activeLine) { opacity: 0.35; }
   font-weight: 600;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
 }
+/* Section tabs stay on one row and scroll horizontally in narrow windows. */
+.settings-section-tabs {
+  display: flex;
+  width: 100%;
+  box-sizing: border-box;
+  overflow-x: auto;
+  margin-bottom: 16px;
+}
+.settings-section-tabs > .settings-segmented-item {
+  flex: 1 0 auto;
+  padding: 5px 6px;
+}
+
 /* 3-card visual theme selector (Follow System / Light / Dark). */
 .settings-theme-grid {
   display: grid;
@@ -2957,7 +3123,7 @@ html[data-focus="on"] .cm-line:not(.cm-activeLine) { opacity: 0.35; }
   color: var(--omd-fg);
   font-family: inherit;
   font-size: 13px;
-  text-align: left;
+  text-align: center;
   cursor: pointer;
 }
 .font-picker-trigger:focus {
@@ -2980,6 +3146,8 @@ html[data-focus="on"] .cm-line:not(.cm-activeLine) { opacity: 0.35; }
 }
 .font-picker-search {
   border: none;
+  border-top-left-radius: inherit;
+  border-top-right-radius: inherit;
   border-bottom: 1px solid var(--omd-border);
   padding: 8px 10px;
   background: var(--omd-bg);
@@ -3037,6 +3205,7 @@ html[data-focus="on"] .cm-line:not(.cm-activeLine) { opacity: 0.35; }
   background: var(--omd-chrome);
   flex-shrink: 0;
 }
+.settings-footer > .settings-btn:only-child { margin-left: auto; }
 .settings-btn {
   padding: 6px 14px;
   border-radius: 6px;
@@ -3085,6 +3254,16 @@ html[data-focus="on"] .cm-line:not(.cm-activeLine) { opacity: 0.35; }
 }
 .settings-link:hover {
   opacity: 0.8;
+}
+/* WebView zoom reduces the logical viewport. Keep the zoom and recovery
+   controls reachable even with both navigation panels open. */
+@media (max-width: 760px) {
+  .sidebar-primary, .sidebar-secondary { max-width: 26vw; }
+  .statusbar, .statusbar-right { gap: 6px; }
+  .statusbar-right { flex-shrink: 1; min-width: 0; }
+  .statusbar-right > span { overflow: hidden; text-overflow: ellipsis; }
+  .statusbar-zoom, .statusbar-action-btn { flex-shrink: 0; }
+  .statusbar-left { min-width: 24px; }
 }
 @media (max-width: 640px) {
   .settings-layout {
@@ -3614,3 +3793,177 @@ dialog.media-lightbox.media-lightbox--mermaid .media-lightbox-btn:focus-visible 
     transition: none;
   }
 }
+
+/* Body-only typography: headings, tables, code, and display math keep their own layout. */
+.editor-host .omd-body-text {
+  font-family: var(--omd-body-font-family, var(--omd-font-family));
+}
+.editor-host .omd-spacing-body {
+  padding-top: var(--omd-space-body-before, 0pt);
+  padding-bottom: var(--omd-space-body-after, 0pt);
+}
+.editor-host .omd-body-first { text-indent: var(--omd-body-indent, 0ic); }
+.editor-host .omd-body-text .omd-inline-code { font-family: var(--omd-font-family-mono); }
+
+/* Spacing stays in measured outer boxes; adjacent sides add without margin collapse. */
+.editor-host .omd-heading-before { --omd-line-space-before: var(--omd-heading-before, 0pt); padding-top: var(--omd-line-space-before); }
+.editor-host .omd-heading-after { --omd-line-space-after: var(--omd-heading-after, 0pt); padding-bottom: var(--omd-line-space-after); }
+.editor-host .cm-line.omd-spacing-image {
+  text-indent: 0;
+  padding-top: var(--omd-space-image-before, 0pt);
+  padding-bottom: var(--omd-space-image-after, 0pt);
+}
+.editor-host .cm-line.omd-spacing-image:has(.omd-figure-caption) {
+  padding-bottom: var(--omd-space-figure-caption-after, 0pt);
+}
+.editor-host .cm-line.omd-spacing-inline-math {
+  padding-top: var(--omd-space-inline-formula-before, 0pt);
+  padding-bottom: var(--omd-space-inline-formula-after, 0pt);
+}
+
+.settings-spacing-note { margin: 0 0 10px; font-size: 12px; line-height: 1.5; color: var(--omd-muted); }
+.settings-spacing-pair { display: flex; gap: 12px; }
+.settings-spacing-field { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--omd-muted); white-space: nowrap; }
+.settings-spacing-reset { display: block; margin: 10px 0 16px auto; border: 0; background: transparent; color: var(--omd-link); cursor: pointer; font: inherit; font-size: 12px; }
+
+/* Captions are semantic labels, independent of body paragraph indentation. */
+.editor-host .cm-line.omd-table-caption {
+  text-indent: var(--omd-table-caption-indent, 0ic);
+  font-family: var(--omd-body-font-family);
+  text-align: center;
+  font-weight: normal;
+}
+.editor-host .cm-line.omd-spacing-table-caption {
+  padding-top: var(--omd-space-table-caption-before, 0pt);
+  padding-bottom: var(--omd-space-table-caption-after, 0pt);
+}
+.table-index-panel { border-top: 1px solid var(--omd-border); padding-bottom: 12px; }
+.table-index-panel .outline-item { overflow-wrap: anywhere; }
+
+/* Plain actions share the rail spacing without a segmented-control container. */
+.editor-side-toolbar { gap: 8px; }
+
+.editor-review-divider { width: 16px; height: 1px; background: #dddddd; flex-shrink: 0; }
+
+.editor-host .cm-line.omd-figure-line { text-indent: 0 !important; text-align: center; }
+/* Keep the caption's block layout inside one inline box, including CM caret buffers. */
+.editor-host .omd-figure-line .omd-image-wrap { display: inline-block; width: 100%; vertical-align: bottom; }
+.editor-host .omd-figure-caption { display: block; text-align: center; font-family: var(--omd-body-font-family); font-weight: normal; margin-top: 0; padding-top: calc(var(--omd-space-image-after, 0pt) + var(--omd-space-figure-caption-before, 6pt)); color: inherit; }
+.omd-figure-preview { position: fixed; z-index: 10000; background: #f7f7f7; color: #000; border-radius: 12px; box-shadow: 0 6px 22px rgba(0,0,0,.22); padding: 12px; box-sizing: border-box; max-width: calc(100vw - 24px); opacity: 0; transition: opacity 160ms ease; pointer-events: none; text-align: center; }
+.omd-figure-preview.is-visible { opacity: 1; }
+.omd-figure-preview img { display: block; max-width: min(640px, calc(100vw - 48px)); max-height: calc(100vh - 110px); object-fit: contain; margin: 0 auto 8px; }
+.omd-figure-preview div { max-width: min(640px, calc(100vw - 48px)); overflow-wrap: anywhere; }
+@media (prefers-reduced-motion: reduce) { .omd-figure-preview { transition: none; } }
+
+/* Body paragraph preferences do not change headings, captions or table layout. */
+.body-metric-fallback, .heading-metric-fallback { display: none; }
+html[data-body-line-metrics="fallback"] .body-metric-fallback { display: block; }
+.editor-host .cm-line.omd-body-first {
+  text-align: var(--omd-body-align, left);
+  text-align-last: var(--omd-body-align-last, auto);
+  line-height: var(--omd-body-line-height, inherit);
+  min-height: 0;
+}
+
+/* Exact spacing retains the text line box even when an inline equation is taller. */
+html[data-body-exact-spacing="true"] .editor-host .cm-line.omd-body-first .omd-inline-math {
+  display: inline-block;
+  max-height: 0;
+  overflow: visible;
+  vertical-align: middle;
+}
+html[data-body-exact-spacing="true"] .editor-host .cm-line.omd-body-first .omd-inline-math mjx-container {
+  transform: translateY(-50%);
+}
+html[data-body-exact-spacing="true"] .editor-host .cm-line.omd-body-first .cm-widgetBuffer {
+  height: 0;
+}
+
+html[data-h1-line-metrics="fallback"] [data-metric-target="h1"] { display: block; }
+html[data-h1-exact-spacing="true"] .editor-host .cm-line.omd-h1 .omd-inline-math {
+  display: inline-block; max-height: 0; overflow: visible; vertical-align: middle;
+}
+html[data-h1-exact-spacing="true"] .editor-host .cm-line.omd-h1 .omd-inline-math mjx-container { transform: translateY(-50%); }
+html[data-h1-exact-spacing="true"] .editor-host .cm-line.omd-h1 .cm-widgetBuffer { height: 0; }
+
+html[data-h2-line-metrics="fallback"] [data-metric-target="h2"] { display: block; }
+html[data-h2-exact-spacing="true"] .editor-host .cm-line.omd-h2 .omd-inline-math {
+  display: inline-block; max-height: 0; overflow: visible; vertical-align: middle;
+}
+html[data-h2-exact-spacing="true"] .editor-host .cm-line.omd-h2 .omd-inline-math mjx-container { transform: translateY(-50%); }
+html[data-h2-exact-spacing="true"] .editor-host .cm-line.omd-h2 .cm-widgetBuffer { height: 0; }
+
+html[data-h3-line-metrics="fallback"] [data-metric-target="h3"] { display: block; }
+html[data-h3-exact-spacing="true"] .editor-host .cm-line.omd-h3 .omd-inline-math {
+  display: inline-block; max-height: 0; overflow: visible; vertical-align: middle;
+}
+html[data-h3-exact-spacing="true"] .editor-host .cm-line.omd-h3 .omd-inline-math mjx-container { transform: translateY(-50%); }
+html[data-h3-exact-spacing="true"] .editor-host .cm-line.omd-h3 .cm-widgetBuffer { height: 0; }
+
+html[data-h4-line-metrics="fallback"] [data-metric-target="h4"] { display: block; }
+html[data-h4-exact-spacing="true"] .editor-host .cm-line.omd-h4 .omd-inline-math {
+  display: inline-block; max-height: 0; overflow: visible; vertical-align: middle;
+}
+html[data-h4-exact-spacing="true"] .editor-host .cm-line.omd-h4 .omd-inline-math mjx-container { transform: translateY(-50%); }
+html[data-h4-exact-spacing="true"] .editor-host .cm-line.omd-h4 .cm-widgetBuffer { height: 0; }
+
+html[data-h5-line-metrics="fallback"] [data-metric-target="h5"] { display: block; }
+html[data-h5-exact-spacing="true"] .editor-host .cm-line.omd-h5 .omd-inline-math {
+  display: inline-block; max-height: 0; overflow: visible; vertical-align: middle;
+}
+html[data-h5-exact-spacing="true"] .editor-host .cm-line.omd-h5 .omd-inline-math mjx-container { transform: translateY(-50%); }
+html[data-h5-exact-spacing="true"] .editor-host .cm-line.omd-h5 .cm-widgetBuffer { height: 0; }
+
+html[data-h6-line-metrics="fallback"] [data-metric-target="h6"] { display: block; }
+html[data-h6-exact-spacing="true"] .editor-host .cm-line.omd-h6 .omd-inline-math {
+  display: inline-block; max-height: 0; overflow: visible; vertical-align: middle;
+}
+html[data-h6-exact-spacing="true"] .editor-host .cm-line.omd-h6 .omd-inline-math mjx-container { transform: translateY(-50%); }
+html[data-h6-exact-spacing="true"] .editor-host .cm-line.omd-h6 .cm-widgetBuffer { height: 0; }
+
+/* Table contents have independent paragraph settings inside fixed cell margins. */
+.editor-host .omd-table table {
+  font-family: var(--omd-table-text-font-family, var(--omd-body-font-family));
+  font-size: var(--omd-table-text-font-size, 0.93em);
+  line-height: var(--omd-table-text-line-height, 1.6);
+}
+.editor-host .omd-table :is(td, th) {
+  text-indent: var(--omd-table-text-indent, 0ic);
+  padding-top: calc(4.5pt + var(--omd-table-text-before, 0pt));
+  padding-bottom: calc(4.5pt + var(--omd-table-text-after, 0pt));
+}
+.editor-host .omd-table .omd-table-cell-view { min-height: var(--omd-table-text-line-height, 1.6em); }
+/* Explicit preferences override authored column alignment; the default preserves it. */
+html[data-table-text-align-override="true"] .editor-host .omd-table :is(td, th) {
+  text-align: var(--omd-table-text-align) !important;
+  text-align-last: var(--omd-table-text-align-last);
+}
+.editor-host .cm-line:is(.omd-table-caption, .omd-spacing-table-caption) {
+  font-family: var(--omd-table-caption-font-family, var(--omd-body-font-family));
+  font-size: var(--omd-table-caption-font-size, inherit);
+  line-height: var(--omd-table-caption-line-height, inherit);
+  text-align: var(--omd-table-caption-align, center);
+  text-align-last: var(--omd-table-caption-align-last, auto);
+  text-indent: var(--omd-table-caption-indent, 0ic);
+  min-height: 0;
+}
+.editor-host .omd-figure-caption {
+  font-family: var(--omd-figure-caption-font-family, var(--omd-body-font-family));
+  font-size: var(--omd-figure-caption-font-size, inherit);
+  line-height: var(--omd-figure-caption-line-height, inherit);
+  text-align: var(--omd-figure-caption-align, center);
+  text-align-last: var(--omd-figure-caption-align-last, auto);
+  text-indent: var(--omd-figure-caption-indent, 0ic);
+}
+
+html[data-table-text-line-metrics="fallback"] [data-metric-target="table-text"] { display: block; }
+html[data-table-text-exact-spacing="true"] .editor-host .omd-table .omd-cell-math { display: inline-block; max-height: 0; overflow: visible; vertical-align: middle; }
+html[data-table-text-exact-spacing="true"] .editor-host .omd-table .omd-cell-math mjx-container { transform: translateY(-50%); }
+
+html[data-table-caption-line-metrics="fallback"] [data-metric-target="table-caption"] { display: block; }
+html[data-table-caption-exact-spacing="true"] .editor-host .cm-line.omd-table-caption :is(.omd-inline-math, .omd-cell-math) { display: inline-block; max-height: 0; overflow: visible; vertical-align: middle; }
+html[data-table-caption-exact-spacing="true"] .editor-host .cm-line.omd-table-caption :is(.omd-inline-math, .omd-cell-math) mjx-container { transform: translateY(-50%); }
+
+html[data-figure-caption-line-metrics="fallback"] [data-metric-target="figure-caption"] { display: block; }
+html[data-figure-caption-exact-spacing="true"] .editor-host .omd-figure-caption .omd-cell-math { display: inline-block; max-height: 0; overflow: visible; vertical-align: middle; }
+html[data-figure-caption-exact-spacing="true"] .editor-host .omd-figure-caption .omd-cell-math mjx-container { transform: translateY(-50%); }

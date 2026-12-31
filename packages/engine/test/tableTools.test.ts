@@ -5,6 +5,7 @@ import { forceParsing, syntaxTree } from "@codemirror/language"
 import { markdownLanguageSupport } from "../src/parse/markdown"
 import { tableDataFromNode } from "../src/tables/model"
 import { applyTableTool, applyTableToolAt, tableDeleteRange, tableSourceToolbar } from "../src/tables/sourceToolbar"
+import { setTableAlignmentLocked, tableAlignmentPolicy } from "../src/tables/alignment"
 import { tableToolChanges } from "../src/tables/tools"
 import { makeState } from "./helpers"
 
@@ -159,6 +160,7 @@ describe("applyTableTool resolves the caret cell and refuses read-only views", (
         extensions: [
           markdownLanguageSupport(),
           tableSourceToolbar,
+          tableAlignmentPolicy(false),
           ...(readOnly ? [EditorState.readOnly.of(true)] : []),
         ],
       }),
@@ -167,6 +169,21 @@ describe("applyTableTool resolves the caret cell and refuses read-only views", (
     forceParsing(view, view.state.doc.length, 10_000)
     return { view, cleanup: () => { view.destroy(); parent.remove() } }
   }
+
+  it("rejects stale alignment commands under global alignment but permits structural edits", () => {
+    const { view, cleanup } = mount(DOC, DOC.indexOf("b"))
+    try {
+      view.dispatch({ effects: setTableAlignmentLocked(true) })
+      expect(applyTableTool(view, "align-center")).toBe(false)
+      expect(view.state.doc.toString()).toBe(DOC)
+      expect(applyTableTool(view, "insert-row")).toBe(true)
+      view.dispatch({ effects: setTableAlignmentLocked(false) })
+      expect(applyTableTool(view, "align-center")).toBe(true)
+      expect(view.state.doc.line(2).text).toBe("| --- | :---: |")
+    } finally {
+      cleanup()
+    }
+  })
 
   it("inserts a row below the caret's row", () => {
     const { view, cleanup } = mount(DOC, DOC.indexOf("b") + 1)

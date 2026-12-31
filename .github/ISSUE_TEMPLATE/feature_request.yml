@@ -6,11 +6,8 @@ body:
   - type: markdown
     attributes:
       value: |
-        Before filing, check the **Scope & 1.0 non-goals** section of the
-        [README](../blob/main/README.md#scope--10-non-goals): plugin runtimes,
-        cloud sync, real-time collaboration, mobile apps, and AI assistants are
-        intentionally out of scope for 1.0, so requests for them will be closed
-        with a pointer to the roadmap.
+        Describe the expected behavior for macOS and Windows.
+        Use synthetic examples instead of sharing private manuscripts.
 
   - type: textarea
     id: problem
@@ -45,9 +42,9 @@ body:
   - type: input
     id: version
     attributes:
-      label: oh-my-md version
+      label: PaperMd version
       description: Shown in **Settings → About**. Fill in when the request comes from a specific release's behavior.
-      placeholder: "0.1.5"
+      placeholder: "0.1.10"
     validations:
       required: false
 
@@ -64,7 +61,7 @@ body:
     attributes:
       label: Project invariants
       description: |
-        oh-my-md keeps the raw Markdown as the single source of truth. Proposals
+        PaperMd keeps the raw Markdown as the single source of truth. Proposals
         that require rewriting user bytes on save, an account, telemetry, or a
         network round-trip to edit local text conflict with that design.
       options:

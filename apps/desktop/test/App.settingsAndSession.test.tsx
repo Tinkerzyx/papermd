@@ -64,7 +64,7 @@ describe("App Settings & Session Restore integration", () => {
     const customSettings: UserSettings = {
       ...DEFAULT_SETTINGS,
       theme: "dark",
-      fontSize: 18,
+      fontSizePt: 18,
       lineHeight: 1.8,
       fontFamily: "Menlo, monospace",
       tabSize: 4,
@@ -79,7 +79,7 @@ describe("App Settings & Session Restore integration", () => {
     await waitFor(() => {
       expect(harness.services.getSettings).toHaveBeenCalled()
       expect(document.documentElement.dataset.theme).toBe("dark")
-      expect(document.documentElement.style.getPropertyValue("--omd-font-size")).toBe("18px")
+      expect(document.documentElement.style.getPropertyValue("--omd-font-size")).toBe("18pt")
       expect(document.documentElement.style.getPropertyValue("--omd-line-height")).toBe("1.8")
       expect(document.documentElement.style.getPropertyValue("--omd-font-family")).toBe("Menlo, monospace")
     })
@@ -94,8 +94,8 @@ describe("App Settings & Session Restore integration", () => {
 
     expect(screen.getByRole("dialog", { name: "Preferences" })).toBeTruthy()
 
-    // Switch to Editor tab and change font size input
-    fireEvent.click(screen.getByRole("tab", { name: "Editor" }))
+    // Switch to Typography and change the font size input
+    fireEvent.click(screen.getByRole("tab", { name: "Typography" }))
     const fontSizeInput = screen.getByLabelText("Font Size") as HTMLInputElement
     fireEvent.change(fontSizeInput, { target: { value: "20" } })
 
@@ -105,7 +105,7 @@ describe("App Settings & Session Restore integration", () => {
 
     await waitFor(() => {
       expect(harness.services.saveSettings).toHaveBeenCalledWith(
-        expect.objectContaining({ fontSize: 20 }),
+        expect.objectContaining({ fontSizePt: 20 }),
       )
       expect(screen.queryByRole("dialog", { name: "Preferences" })).toBeNull()
     })

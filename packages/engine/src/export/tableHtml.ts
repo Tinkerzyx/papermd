@@ -1,3 +1,5 @@
+import { referenceHtml } from "./tableIndexHtml"
+import { prepareMath, EMPTY_EQUATIONS, type EquationSnapshot } from "../math/model"
 /**
  * Table HTML projection shared by the sync and rich exporters: GFM cells
  * (parsed once by `parseCell`, the widget's own AST) and closed Complex Table
@@ -19,35 +21,37 @@ import { anchorHtml, escapeHtml, imageHtml, richImageSrc, type RichImageOptions 
 import { renderMathHtml } from "./richRenderers"
 
 
-function cellChildrenHtml(children: CellNode[]): string {
-  return children.map(cellNodeHtml).join("")
+function cellChildrenHtml(children: CellNode[], equations = EMPTY_EQUATIONS): string {
+  return children.map(node => cellNodeHtml(node, equations)).join("")
 }
 
 // Same parseCell AST the preview's renderTableCellContent consumes, so the export
 // projection cannot drift from what the editor shows.
-function cellNodeHtml(node: CellNode): string {
+function cellNodeHtml(node: CellNode, equations: EquationSnapshot): string {
   switch (node.type) {
     case "text": return escapeHtml(node.text)
     case "code": return `<code>${escapeHtml(node.text)}</code>`
     // Known sync-export limitation: no KaTeX here, so cell math degrades to
     // <code>tex</code> without the `$` markers; the rich path renders KaTeX.
+    case "equation-ref": return referenceHtml(node.text, equations)
     case "math": return `<code>${escapeHtml(node.text)}</code>`
-    case "em": return `<em>${cellChildrenHtml(node.children)}</em>`
-    case "strong": return `<strong>${cellChildrenHtml(node.children)}</strong>`
-    case "del": return `<del>${cellChildrenHtml(node.children)}</del>`
-    case "mark": return `<mark>${cellChildrenHtml(node.children)}</mark>`
-    case "underline": return `<u>${cellChildrenHtml(node.children)}</u>`
-    case "kbd": return `<kbd>${cellChildrenHtml(node.children)}</kbd>`
-    case "sub": return `<sub>${cellChildrenHtml(node.children)}</sub>`
-    case "sup": return `<sup>${cellChildrenHtml(node.children)}</sup>`
-    case "link": return anchorHtml(node.href, node.title, cellChildrenHtml(node.children))
+    case "em": return `<em>${cellChildrenHtml(node.children, equations)}</em>`
+    case "strong": return `<strong>${cellChildrenHtml(node.children, equations)}</strong>`
+    case "del": return `<del>${cellChildrenHtml(node.children, equations)}</del>`
+    case "review-addition": return `<span class="omd-review-addition">${cellChildrenHtml(node.children, equations)}</span>`
+    case "mark": return `<mark>${cellChildrenHtml(node.children, equations)}</mark>`
+    case "underline": return `<u>${cellChildrenHtml(node.children, equations)}</u>`
+    case "kbd": return `<kbd>${cellChildrenHtml(node.children, equations)}</kbd>`
+    case "sub": return `<sub>${cellChildrenHtml(node.children, equations)}</sub>`
+    case "sup": return `<sup>${cellChildrenHtml(node.children, equations)}</sup>`
+    case "link": return anchorHtml(node.href, node.title, cellChildrenHtml(node.children, equations))
     case "image": return imageHtml(node.src, node.alt, node.title)
     case "br": return "<br>"
     case "hr": return "<hr>"
-    case "ul": return `<ul>${cellChildrenHtml(node.children)}</ul>`
-    case "ol": return `<ol>${cellChildrenHtml(node.children)}</ol>`
-    case "li": return `<li>${cellChildrenHtml(node.children)}</li>`
-    case "blockquote": return `<blockquote>${cellChildrenHtml(node.children)}</blockquote>`
+    case "ul": return `<ul>${cellChildrenHtml(node.children, equations)}</ul>`
+    case "ol": return `<ol>${cellChildrenHtml(node.children, equations)}</ol>`
+    case "li": return `<li>${cellChildrenHtml(node.children, equations)}</li>`
+    case "blockquote": return `<blockquote>${cellChildrenHtml(node.children, equations)}</blockquote>`
     case "pre": return `<pre><code>${escapeHtml(node.text)}</code></pre>`
   }
 }
@@ -58,29 +62,32 @@ function cellNodeHtml(node: CellNode): string {
 function richCellNodeHtml(
   node: CellNode,
   opts: RichImageOptions,
+  equations: EquationSnapshot,
 ): string | Promise<string> {
   switch (node.type) {
     case "text": return escapeHtml(node.text)
     case "code": return `<code>${escapeHtml(node.text)}</code>`
-    case "math": return renderMathHtml(node.text, false)
-    case "em": return richCellNodesHtml(node.children, opts).then(s => `<em>${s}</em>`)
-    case "strong": return richCellNodesHtml(node.children, opts).then(s => `<strong>${s}</strong>`)
-    case "del": return richCellNodesHtml(node.children, opts).then(s => `<del>${s}</del>`)
-    case "mark": return richCellNodesHtml(node.children, opts).then(s => `<mark>${s}</mark>`)
-    case "underline": return richCellNodesHtml(node.children, opts).then(s => `<u>${s}</u>`)
-    case "kbd": return richCellNodesHtml(node.children, opts).then(s => `<kbd>${s}</kbd>`)
-    case "sub": return richCellNodesHtml(node.children, opts).then(s => `<sub>${s}</sub>`)
-    case "sup": return richCellNodesHtml(node.children, opts).then(s => `<sup>${s}</sup>`)
+    case "equation-ref": return referenceHtml(node.text, equations)
+    case "math": return renderMathHtml(prepareMath(node.text, false, equations).tex, false)
+    case "em": return richCellNodesHtml(node.children, opts, equations).then(s => `<em>${s}</em>`)
+    case "strong": return richCellNodesHtml(node.children, opts, equations).then(s => `<strong>${s}</strong>`)
+    case "del": return richCellNodesHtml(node.children, opts, equations).then(s => `<del>${s}</del>`)
+    case "review-addition": return richCellNodesHtml(node.children, opts, equations).then(s => `<span class="omd-review-addition">${s}</span>`)
+    case "mark": return richCellNodesHtml(node.children, opts, equations).then(s => `<mark>${s}</mark>`)
+    case "underline": return richCellNodesHtml(node.children, opts, equations).then(s => `<u>${s}</u>`)
+    case "kbd": return richCellNodesHtml(node.children, opts, equations).then(s => `<kbd>${s}</kbd>`)
+    case "sub": return richCellNodesHtml(node.children, opts, equations).then(s => `<sub>${s}</sub>`)
+    case "sup": return richCellNodesHtml(node.children, opts, equations).then(s => `<sup>${s}</sup>`)
     case "link":
-      return richCellNodesHtml(node.children, opts).then(s => anchorHtml(node.href, node.title, s))
+      return richCellNodesHtml(node.children, opts, equations).then(s => anchorHtml(node.href, node.title, s))
     case "image": return richImageSrc(node.src, opts).then(src => imageHtml(src, node.alt, node.title))
     case "br": return "<br>"
     case "hr": return "<hr>"
-    case "ul": return richCellNodesHtml(node.children, opts).then(s => `<ul>${s}</ul>`)
-    case "ol": return richCellNodesHtml(node.children, opts).then(s => `<ol>${s}</ol>`)
-    case "li": return richCellNodesHtml(node.children, opts).then(s => `<li>${s}</li>`)
+    case "ul": return richCellNodesHtml(node.children, opts, equations).then(s => `<ul>${s}</ul>`)
+    case "ol": return richCellNodesHtml(node.children, opts, equations).then(s => `<ol>${s}</ol>`)
+    case "li": return richCellNodesHtml(node.children, opts, equations).then(s => `<li>${s}</li>`)
     case "blockquote":
-      return richCellNodesHtml(node.children, opts).then(s => `<blockquote>${s}</blockquote>`)
+      return richCellNodesHtml(node.children, opts, equations).then(s => `<blockquote>${s}</blockquote>`)
     case "pre": return `<pre><code>${escapeHtml(node.text)}</code></pre>`
   }
 }
@@ -88,9 +95,10 @@ function richCellNodeHtml(
 async function richCellNodesHtml(
   nodes: readonly CellNode[],
   opts: RichImageOptions,
+  equations: EquationSnapshot,
 ): Promise<string> {
   let html = ""
-  for (const node of nodes) html += await richCellNodeHtml(node, opts)
+  for (const node of nodes) html += await richCellNodeHtml(node, opts, equations)
   return html
 }
 
@@ -124,7 +132,7 @@ function cellNodes(source: string, ctx: ExportContext): CellNode[] {
 }
 
 function cellSourceHtml(source: string, ctx: ExportContext): string {
-  return cellChildrenHtml(cellNodes(source, ctx))
+  return cellChildrenHtml(cellNodes(source, ctx), ctx.equations)
 }
 
 /** The GFM table, or null when the shared table model rejects the node. */
@@ -148,7 +156,7 @@ export async function richTableHtml(
   const row = async (cells: readonly string[], tag: "th" | "td"): Promise<string> => {
     let html = "<tr>"
     for (const [i, source] of cells.entries()) {
-      html += `<${tag}${alignAttr(grid.aligns[i])}>${await richCellNodesHtml(cellNodes(source, ctx), opts)}</${tag}>`
+      html += `<${tag}${alignAttr(grid.aligns[i])}>${await richCellNodesHtml(cellNodes(source, ctx), opts, ctx.equations)}</${tag}>`
     }
     return `${html}</tr>`
   }

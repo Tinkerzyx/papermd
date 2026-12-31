@@ -7,6 +7,7 @@ import { blockSelectionOverlay } from "../decorations/blockSelectionOverlay"
 import { blockWidgetSelectionExtension } from "../decorations/blockSelectionLayer"
 import { blockMotionKeymap } from "../navigation/blockEntry"
 import { orderedRenumber } from "../lists/ordered"
+import { layoutScrollStabilization } from "../navigation/layoutScroll"
 
 export function livePreviewExt() {
   // decorations via StateField；block widgets 只能走 field。
@@ -19,6 +20,7 @@ export function livePreviewExt() {
     codeEditingField,
     livePreviewField,
     liveBuildDriver,
+    layoutScrollStabilization,
     blockSelectionOverlay,
     blockWidgetSelectionExtension,
     blockMotionKeymap,

@@ -88,8 +88,10 @@ describe("MathBlockWidget widget-reuse contract", () => {
     expect(w.updateDOM(wrap, view, w)).toBe(true)
     expect(inner.state.doc.toString()).toBe("new")
 
-    await tick()   // rAF + async KaTeX render
-    expect(body.querySelector("annotation")?.textContent).toBe("new")
+    await vi.waitFor(() => {
+      expect(body.dataset.latex).toBe("new")
+      expect(body.querySelector("mjx-container")).toBeTruthy()
+    })
     wrap.remove()
     inner.destroy()
   })

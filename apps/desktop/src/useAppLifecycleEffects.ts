@@ -1,3 +1,4 @@
+// Modified for PaperMd from oh-my-md (Apache-2.0). See NOTICE.
 /**
  * App-lifecycle effects: the one-shot startup sequence, the automatic-update
  * coordinator, the debounced session shard write, and the quit-time flush.
@@ -65,7 +66,7 @@ export interface AppLifecycleHost {
   readonly mountedRef: { current: boolean }
   readonly openExternalRef: { current: (path: string) => Promise<void> }
   readonly updateCoordinatorRef: { current: UpdateCoordinator | null }
-  readonly updateAdapter: UpdateAdapter
+  readonly updateAdapter?: UpdateAdapter
   readonly logUpdateFailure: (failure: UpdateFailureKind) => void
   readonly setUpdateState: (state: UpdateState) => void
   readonly setUpdateStatus: (status: UpdateUiStatus) => void
@@ -171,6 +172,7 @@ export function useAppLifecycleEffects(host: AppLifecycleHost): UpdateActions {
   // check. Creating it in the effect also survives StrictMode's double-invoke:
   // each pass builds a fresh coordinator instead of reusing a disposed one.
   useEffect(() => {
+    if (!host.updateAdapter) return
     const coordinator = createUpdateCoordinator({
       updater: host.updateAdapter,
       capability: async () =>

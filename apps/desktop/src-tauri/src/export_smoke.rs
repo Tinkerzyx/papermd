@@ -174,6 +174,7 @@ async fn verify_pdf(
     let target = target.unwrap_or_else(|| output.path().join("smoke.pdf"));
     let html = r#"<!doctype html><html><head><meta charset="utf-8">
 <style>@media print { .second { break-before: page } }</style></head><body>
+<div style="font:12pt/23.4pt Times">Metric One<br>Metric Two<br>Metric Three</div>
 <table><tr><th>Quantity</th><th>Formula</th></tr>
 <tr><td>Square</td><td><math><msup><mi>x</mi><mn>2</mn></msup></math></td></tr></table>
 <p class="second">Second page</p>

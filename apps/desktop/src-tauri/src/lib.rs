@@ -1,3 +1,4 @@
+// Modified for PaperMd from oh-my-md (Apache-2.0). See NOTICE.
 mod app_lifecycle;
 mod auth_scope;
 mod build_info;
@@ -6,6 +7,7 @@ mod dialogs;
 mod documents;
 pub mod export;
 mod fonts;
+mod interface_zoom;
 #[cfg(test)]
 mod log_capture;
 mod logging;
@@ -19,13 +21,14 @@ mod temp_sweep;
 mod updates;
 mod watcher;
 mod window_bounds;
+mod window_theme;
 mod windows;
+mod word_font_metrics;
 mod workspace;
-
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
-
 use tauri::{Emitter, Manager};
+use window_theme::window_theme_from_arg;
 
 // `crate::atomic_write` is the call site every module already uses; the
 // implementation lives in `scoped_io` with the other file primitives.
@@ -93,28 +96,6 @@ fn set_view_menu_state(
 ) {
     // Tauri injects the calling webview, so the state lands on its window.
     menu::set_window_view_state(&app, window.label(), state);
-}
-
-// The in-app theme toggle only flips a DOM attribute; the native title bar
-// follows the window's own appearance, so the resolved theme must be pushed
-// here. `None` (frontend "system") removes the override so the window keeps
-// following the OS appearance. Window mutation stays on the main thread, which
-// is why this command is deliberately sync like the menu setters.
-fn window_theme_from_arg(value: &str) -> Result<tauri::Theme, String> {
-    match value {
-        "light" => Ok(tauri::Theme::Light),
-        "dark" => Ok(tauri::Theme::Dark),
-        other => Err(format!("unknown theme: {other}")),
-    }
-}
-
-#[tauri::command]
-fn set_window_theme(window: tauri::WebviewWindow, theme: Option<String>) -> Result<(), String> {
-    let theme = match theme {
-        Some(value) => Some(window_theme_from_arg(&value)?),
-        None => None,
-    };
-    window.set_theme(theme).map_err(|e| e.to_string())
 }
 
 // Startup no-flash source of truth: the window must carry the saved theme
@@ -484,7 +465,6 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_process::init())
-        .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(documents::DocumentCoordinator::default())
         .manage(documents::DocumentVersionCache::default())
         .manage(session_flush::FlushGate::default())
@@ -692,7 +672,8 @@ pub fn run() {
             allow_workspace_dir,
             set_recent_files,
             set_view_menu_state,
-            set_window_theme,
+            window_theme::set_window_theme,
+            interface_zoom::set_interface_zoom,
             updates::update_capability,
             updates::prepare_update_restart,
             updates::update_status,
@@ -715,7 +696,10 @@ pub fn run() {
             menu::set_menu_locale,
             export::export_preview,
             export::cancel_export,
+            export::docx::pick_docx_export_target,
+            export::docx::write_docx_export,
             fonts::list_system_fonts,
+            word_font_metrics::get_word_font_metrics,
             dialogs::pick_open_markdown,
             dialogs::pick_save_markdown,
             dialogs::pick_workspace_folder,
@@ -726,7 +710,7 @@ pub fn run() {
         ])
         .manage(paste_assets::PasteAssetState::default())
         .build(export::app_context::context())
-        .expect("error while building oh-my-md")
+        .expect("error while building PaperMd")
         .run(|app, event| {
             // macOS "open with"/double-click/Finder-dock drops arrive here.
             #[cfg(target_os = "macos")]

@@ -272,11 +272,14 @@ describe("extension drift", () => {
     FrontMatter: { context: "lineStart", value: "---\ntitle: x", expected: "\\---\ntitle: x" },
     EmptyBulletItem: { context: "lineStart", value: "para\n- ", expected: "para\n\\- " },
     Footnotes: { context: "paragraph", value: "[^note]", expected: "\\[^note]" },
+    EquationReferences: { context: "paragraph", value: "\\eqref{sample}", expected: "\\\\eqref{sample}" },
+    CriticAdditions: { context: "paragraph", value: "{++new++}", expected: "\\{++new\\++}" },
     Math: { context: "paragraph", value: "$x$", expected: "\\$x\\$" },
     Rise: { context: "paragraph", value: "H~2~O", expected: "H\\~2\\~O" },
     Highlight: { context: "paragraph", value: "==x==", expected: "\\=\\=x\\=\\=" },
     CjkUnderscore: { context: "paragraph", value: "中_文_了", expected: "中\\_文\\_了" },
     Emoji: { context: "paragraph", value: ":smile:", expected: "\\:smile:" },
+    StandaloneImages: { context: "lineStart", value: "before\n![Flow](flow.png)", expected: "before\n!\\[Flow](flow.png)" },
   }
 
   function registeredExtensions(): string[] {

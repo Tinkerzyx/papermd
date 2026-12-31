@@ -1,3 +1,4 @@
+// Modified for PaperMd from oh-my-md (Apache-2.0). See NOTICE.
 export interface AppCommand {
   id: string
   label: string
@@ -31,11 +32,11 @@ export const MENU_TO_COMMAND: Readonly<Record<string, string>> = {
   "save-as": "save-as",
   "version-history": "history",
   "export-html": "export-html",
+  "export-docx": "export-docx",
   "export-pdf": "export-pdf",
   "export-image": "export-image",
   "clear-recents": "clear-recents",
   preferences: "preferences",
-  "check-updates": "check-updates",
   "export-diagnostics": "export-diagnostics",
   "open-log-folder": "open-log-folder",
   undo: "undo",
@@ -67,6 +68,9 @@ export const MENU_TO_COMMAND: Readonly<Record<string, string>> = {
   "view-source": "source",
   "view-sidebar": "sidebar",
   "view-outline": "outline",
+  "zoom-in": "zoom-in",
+  "zoom-out": "zoom-out",
+  "zoom-reset": "zoom-reset",
   "view-typewriter": "typewriter",
   "view-focus": "focus",
   "toggle-theme": "theme",

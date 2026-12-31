@@ -1,3 +1,25 @@
+import { figureReferencePreview } from "./figures/preview"
+export { prepareWordDocument } from "./export/word/prepare"
+export { renderWordDocument } from "./export/word/client"
+export { WORD_SPACE_KINDS } from "./export/word/model"
+export type { WordTypography, WordDocumentModel, WordAsset } from "./export/word/model"
+export type { CellNode } from "./parse/cell"
+import { figureExtension } from "./figures/view"
+export { getFigureIndex, jumpToFigure } from "./figures/view"
+export type { FigureIndex, IndexedFigure } from "./figures/model"
+import { equationReferencePreview } from "./math/referencePreview"
+import { reviewExtension } from "./review/view"
+export { acceptSelectedAdditions, navigateAddition } from "./review/commands"
+import { tableIndexExtension } from "./tables/indexView"
+export { getTableIndex, jumpToTable, TABLE_INDEX_EVENT } from "./tables/indexView"
+export type { TableIndex, IndexedTable, TableCaption } from "./tables/indexModel"
+import { bodyTypographyExtension } from "./decorations/bodyTypography"
+import { elementSpacingEnabled } from "./decorations/elementSpacing"
+import { compactInputLine, compactModeCompartment, compactModeConfiguration } from "./compact/config"
+import { compactEditingKeymap } from "./compact/commands"
+import { compactSelectionFilter } from "./compact/navigation"
+export { compactModeEnabled, setCompactMode } from "./compact/config"
+import { equationExtension } from "./math/extension"
 import { EditorView } from "@codemirror/view"
 import { markdownLanguageSupport } from "./parse/markdown"
 import { emojiCompletion } from "./parse/emojiComplete"
@@ -28,6 +50,9 @@ import { tableKeymap } from "./format/tableKeymap"
 import { experimentalTableDirectEdit } from "./tables/directEdit"
 import { tableSelectionGuard } from "./tables/selectionGuard"
 import { tableSourceRevealed } from "./tables/sourceReveal"
+import { tableAlignmentPolicy } from "./tables/alignment"
+import { refreshTableToolbars } from "./decorations/widgets/tableToolbar"
+export { setTableAlignmentLocked, tableAlignmentLocked } from "./tables/alignment"
 import { tableSourceToolbar } from "./tables/sourceToolbar"
 import { caretClampHandlers, caretClampKeymap } from "./navigation/caretClamp"
 import { referenceIndexExtension } from "./semantic/references"
@@ -268,6 +293,11 @@ export interface EngineOptions {
   mermaidLabels?: MermaidLabelsInput
   /** When false, construct the editor already in Source (no live decorations). */
   defaultLivePreview?: boolean
+  /** Fold structural blank lines and edit standard paragraphs in Live Preview. Opt-in for embedders. */
+  compactMode?: boolean
+  tableAlignmentLocked?: boolean
+  /** Classify Live element spacing through direct, progressive StateField decorations. */
+  renderElementSpacing?: boolean
   /** Markdown-aware auto pairing toggles (three independent switches per §4.1). */
   autoPair?: AutoPairOptions
   /** Per-editor performance policy (`null` or omitted falls back to legacy module globals). */
@@ -284,6 +314,17 @@ export function editorExtensions(options: EngineOptions = {}) {
   const policy = options.performancePolicy ?? null
   return [
     markdownLanguageSupport(),
+    equationExtension,
+    figureExtension,
+    figureReferencePreview,
+    equationReferencePreview,
+    reviewExtension,
+    tableIndexExtension,
+    bodyTypographyExtension,
+    elementSpacingEnabled.of(options.renderElementSpacing === true),
+    compactModeCompartment.of(compactModeConfiguration(options.compactMode === true)),
+    compactInputLine,
+    compactSelectionFilter,
     emojiCompletion,
     // 键位归属（顺序 + Prec 双重确定）。表格行（源码态）→ tableNextRowSpec /
     // tableNextCellSpec（tableKeymap，Prec.highest，本数组第一个键位）：它还独占
@@ -305,6 +346,7 @@ export function editorExtensions(options: EngineOptions = {}) {
     fenceKeymap,
     quoteKeymap,
     listKeymap,
+    compactEditingKeymap,
     // 点击/Home/↑↓ 的光标钳制：前缀是块结构，误入会让标记展开、字插到 `>` 左边。
     // 排在 livePreviewCompartment 之前，让块间 ↑/↓ 进入（blockEntry）优先命中。
     caretClampKeymap,
@@ -329,6 +371,8 @@ export function editorExtensions(options: EngineOptions = {}) {
     livePreviewCompartment.of(live ? livePreviewExt() : []),
     // 源码态表格浮层工具栏：聚焦表格时整表以源码网格呈现、没有块 widget，
     // 渲染态工具栏（住在 widget 里）不可达，这里补回鼠标入口。
+    tableAlignmentPolicy(options.tableAlignmentLocked === true),
+    refreshTableToolbars,
     tableSourceToolbar,
     codeSyntaxHighlighting(),
     // Replace the default field so create() starts false; keep the same

@@ -1,11 +1,11 @@
+// Modified for PaperMd from oh-my-md (Apache-2.0). See NOTICE.
 import { useMemo, useRef, useState } from "react"
+import { ZoomContext } from "./InterfaceZoomControl"
 import { createEditorStatusStore } from "./editorStatusStore"
 import { useAppChrome } from "./useAppChrome"
 import { createDocumentScaleRegistry } from "./documentScaleRegistry"
 import { createDocumentIndexClient } from "./documentIndexClient"
-import {
-  createDocumentStore, useDirtyTabIds, useNormalizationByTab, useSaveStateByTab, useWorkspace,
-} from "./documentStore"
+import { createDocumentStore, useDirtyTabIds, useNormalizationByTab, useSaveStateByTab, useWorkspace } from "./documentStore"
 import { createEditorRegistry } from "./editorRegistry"
 import { createOutlineController } from "./outlineController"
 import { sessionPath, type EditorSession } from "./session"
@@ -16,7 +16,7 @@ import { topBanner } from "./documentSaveCoordinator"
 import { saveStatusLabel, tabHasConflict } from "./documentSaveRunner"
 import { tabSaveState } from "./documentSaveState"
 import type { UpdateFailureKind } from "./updateCoordinator"
-import { createTauriUpdateAdapter, type UpdateAdapter } from "./updateAdapter"
+import type { UpdateAdapter } from "./updateAdapter"
 import { runMenuCommand } from "./commands"
 import { isMacOS } from "./platform"
 import { AppMenu } from "./AppMenu"
@@ -48,7 +48,7 @@ interface AppProps {
   watchMs?: number
   /** Pull-based materialization trailing window; 0 = synchronous (test-only). */
   docMaterializeMs?: number
-  /** Automatic-update adapter; tests inject a fake, production the Tauri one. */
+  /** Only hosts with a release channel provide an updater. PaperMd has none. */
   updateAdapter?: UpdateAdapter
   /** Startup-check failure log sink; tests inject a spy. */
   logUpdateFailure?: (failure: UpdateFailureKind) => void
@@ -63,7 +63,7 @@ export default function App(props: AppProps) {
     // Fallback poll only: native notify events drive day-to-day refreshes.
     watchMs = 30000,
     docMaterializeMs = DOC_MATERIALIZE_MS,
-    updateAdapter = createTauriUpdateAdapter(),
+    updateAdapter,
     logUpdateFailure = logUpdateStartupFailure,
   } = props
   const t = useT()
@@ -159,7 +159,6 @@ export default function App(props: AppProps) {
     t,
     isActiveSafeMode,
     folder: workspace.folder,
-    updateCoordinatorRef,
     openCoordinatorRef,
     saveFileRef,
     saveCopyRef,
@@ -187,6 +186,7 @@ export default function App(props: AppProps) {
     rememberRecent,
     reportUserError,
     showTransientStatus,
+    onCheckForUpdates: updateAdapter ? () => { void updateCoordinatorRef.current?.check("manual") } : undefined,
     setConflictFocusToken,
     onSkippedMarkers: showSkippedMarkersStatus,
     setTheme,
@@ -334,7 +334,7 @@ export default function App(props: AppProps) {
     [workspace.folder, treeModel],
   )
 
-  return (
+  const content = (
     <div className={`app theme-${theme}${focusMode ? " is-focus" : ""}`}>
       {!isMacOS() ? (
         <AppMenu
@@ -405,8 +405,7 @@ export default function App(props: AppProps) {
           registry={registry}
           outline={outlineController}
           statusStore={editorStatusStore}
-          outlineOpen={outlineOpen}
-          onToggleOutline={() => setOutlineOpen(open => !open)}
+          chrome={chrome}
         />
         <AppCanvas
           services={services}
@@ -487,8 +486,6 @@ export default function App(props: AppProps) {
         onRestartForLogging={() => {
           void restartToApplyLogging(services, () => settingsSaveRef.current)
         }}
-        updateStatus={updateStatus}
-        onCheckForUpdates={updateActions.check}
         aboutOpen={aboutOpen}
         onCloseAbout={() => setAboutOpen(false)}
         lightboxTarget={lightbox.target}
@@ -496,4 +493,5 @@ export default function App(props: AppProps) {
       />
     </div>
   )
+  return <ZoomContext value={coordinators.zoom}>{content}</ZoomContext>
 }

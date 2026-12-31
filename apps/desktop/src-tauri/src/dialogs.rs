@@ -39,6 +39,7 @@ fn export_extension(format: &str) -> Option<&'static str> {
         "html" => Some("html"),
         "pdf" => Some("pdf"),
         "png" => Some("png"),
+        "docx" => Some("docx"),
         "zip" => Some("zip"),
         _ => None,
     }
@@ -266,7 +267,7 @@ pub async fn pick_export_path(
     filter_label: Option<String>,
 ) -> Result<Option<String>, String> {
     let extension = export_extension(&format)
-        .ok_or_else(|| "export format must be html, pdf, png or zip".to_string())?;
+        .ok_or_else(|| "export format must be html, pdf, png, docx or zip".to_string())?;
     let label = filter_label.unwrap_or_else(|| format.to_ascii_uppercase());
     let window_label = window.label().to_string();
     let picked = pick_with_dialog(move || {
@@ -318,9 +319,10 @@ mod tests {
         assert_eq!(export_extension("html"), Some("html"));
         assert_eq!(export_extension("pdf"), Some("pdf"));
         assert_eq!(export_extension("png"), Some("png"));
+        assert_eq!(export_extension("docx"), Some("docx"));
         assert_eq!(export_extension("zip"), Some("zip"));
         // Anything else is a caller bug or an injection attempt, never a filter.
-        for refused in ["", "HTML", "docx", "../png", "md"] {
+        for refused in ["", "HTML", "doc", "../png", "md"] {
             assert_eq!(export_extension(refused), None, "{refused} must be refused");
         }
     }
