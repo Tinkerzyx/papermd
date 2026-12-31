@@ -1,3 +1,4 @@
+import { isWindows } from "./platform"
 import { gridHeightPublisher } from "./documentLineGrid"
 import { paragraphLineCss } from './paragraphLayout'
 import { observeBodyNaturalLineHeight } from './bodyNaturalLineHeight'
@@ -29,8 +30,15 @@ export function familyNames(stack: string): string[] {
   return parseFamilies(stack).filter(name => !GENERIC_FONTS.has(name))
 }
 
+// Keep persisted preset strings portable. CSS tries the stack in order, but
+// DirectWrite and Word take a single concrete family for each script.
+export function westernFontNames(stack: string): string[] {
+  if (isWindows() && stack === FONT_FAMILY_PRESETS[1].value) return ["Cascadia Mono", "Consolas"]
+  return familyNames(stack)
+}
+
 export function requestedFontFamilies(value: Pick<UserSettings, "chineseFontFamily" | "westernFontFamily">): string[] {
-  const requested = [chineseFontNames(value.chineseFontFamily)[0], familyNames(value.westernFontFamily)[0]]
+  const requested = [chineseFontNames(value.chineseFontFamily)[0], westernFontNames(value.westernFontFamily)[0]]
   return [...new Set(requested.filter((name): name is string => !!name))]
 }
 
@@ -44,6 +52,11 @@ export function serializeFontStack(stack: string): string {
 }
 
 export function chineseFontNames(stack: string): string[] {
+  if (isWindows()) {
+    if (stack === FONT_FAMILY_PRESETS[0].value) return ["Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", ...familyNames(stack)]
+    if (stack === FONT_FAMILY_PRESETS[1].value) return ["SimSun", ...westernFontNames(stack)]
+    if (stack === FONT_FAMILY_PRESETS[2].value) return ["SimSun", "Songti SC", "Noto Serif CJK SC", ...familyNames(stack)]
+  }
   const defaults = stack === FONT_FAMILY_PRESETS[0].value
     ? ["PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC"]
     : stack === FONT_FAMILY_PRESETS[2].value
