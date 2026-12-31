@@ -20,7 +20,8 @@ it('migrates disabled, validates canonical twips and persists independent target
   expect(parseSettings(JSON.stringify(settings))).toEqual(settings)
   expect(wordTypography(settings).lineGrid).toEqual(settings.documentLineGrid)
 })
-it('rounds the single baseline before multiplying and bypasses fixed spacing', () => {
+it('rounds the single baseline before multiplying and bypasses fixed spacing on macOS', () => {
+  vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (Macintosh)')
   expect(gridLineHeightPt(15.600000001, { kind: 'single' }, 15.6)).toBeCloseTo(15.6)
   for (const natural of [18.2, 19.5]) expect(gridLineHeightPt(natural, { kind: 'single' }, 15.6)).toBeCloseTo(31.2)
   expect(gridLineHeightPt(15.6, { kind: 'oneAndHalf' }, 15.6)).toBeCloseTo(23.4)
@@ -45,4 +46,16 @@ it('changes preview grid geometry without changing natural metrics, rejects stal
   await Promise.resolve(); finish(await resolver(['FangSong', 'Times New Roman'])); await Promise.resolve()
   expect(document.documentElement.style.getPropertyValue('--omd-body-line-height')).toContain('calc(')
   current()
+})
+
+it('keeps Windows Word grid multiples independent of the slots needed for larger faces', () => {
+  vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (Windows NT 10.0; Win64; x64)')
+  for (const natural of [16.1, 18.2, 19.5]) {
+    expect(gridLineHeightPt(natural, { kind: 'single' }, 15.6)).toBeCloseTo(31.2)
+    expect(gridLineHeightPt(natural, { kind: 'oneAndHalf' }, 15.6)).toBeCloseTo(31.2)
+    expect(gridLineHeightPt(natural, { kind: 'double' }, 15.6)).toBeCloseTo(31.2)
+  }
+  expect(gridLineHeightPt(15.6, { kind: 'oneAndHalf' }, 15.6)).toBeCloseTo(23.4)
+  expect(gridLineHeightPt(19.5, { kind: 'exact', pt: 18 }, 15.6)).toBe(18)
+  expect(gridLineHeightPt(19.5, { kind: 'atLeast', pt: 35 }, 15.6)).toBe(35)
 })
