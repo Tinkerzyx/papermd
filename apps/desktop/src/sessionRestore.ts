@@ -21,6 +21,8 @@ export interface SavedSessionState {
   readonly hotExitTabs?: readonly HotExitTabEntry[]
   /** Index into `hotExitTabs` of the active tab when the window was closed. */
   readonly activeTabIndex?: number
+  /** UTF-16 offset in the active Hot Exit document, never a secondary tab. */
+  readonly activeCaret?: number
 }
 
 /**
@@ -37,6 +39,7 @@ export interface SavedSessionState {
 export function extractSessionState(
   workspace: Workspace,
   dirtyRecoveryKeys?: ReadonlyMap<number, string>,
+  activeCaret?: number,
 ): SavedSessionState {
   const openPaths: string[] = []
   let activePath: string | null = null
@@ -70,7 +73,11 @@ export function extractSessionState(
     activePath,
   }
   if (!dirtyRecoveryKeys) return state
-  return { ...state, hotExitTabs, activeTabIndex }
+  const activeWasSaved = activePath !== null || dirtyRecoveryKeys.has(workspace.activeId)
+  return {
+    ...state, hotExitTabs, activeTabIndex,
+    ...(activeWasSaved && validCaret(activeCaret) ? { activeCaret } : {}),
+  }
 }
 
 export function parseSessionState(json: string): SavedSessionState | null {
@@ -91,6 +98,8 @@ export function parseSessionState(json: string): SavedSessionState | null {
         ...state,
         hotExitTabs,
         activeTabIndex: parseActiveTabIndex(parsed.activeTabIndex, hotExitTabs.length),
+        ...(validCaret(parsed.activeCaret) && validCaret(parsed.activeTabIndex)
+          && parsed.activeTabIndex < hotExitTabs.length ? { activeCaret: parsed.activeCaret } : {}),
       }
     }
     return state
@@ -122,6 +131,10 @@ function parseHotExitTab(raw: unknown): HotExitTabEntry | null {
     ? record.recoveryKey
     : null
   return { kind, path, recoveryKey }
+}
+
+function validCaret(value: unknown): value is number {
+  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0
 }
 
 function parseActiveTabIndex(value: unknown, tabCount: number): number {

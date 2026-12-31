@@ -27,7 +27,7 @@ pub(crate) fn has_editor_windows<R: tauri::Runtime>(app: &tauri::AppHandle<R>) -
     !all_window_labels(app).is_empty()
 }
 
-/// Flushes `label`, drops its session shard, and destroys it.
+/// Flushes and destroys `label`. The last editor on Windows closes the app.
 ///
 /// Called by `CloseRequested` and by the follow-up drain. A close that arrives
 /// while another round is running is *recorded*, never dropped: the caller has
@@ -55,12 +55,18 @@ pub(crate) fn drive_window_close<R: tauri::Runtime>(app: &tauri::AppHandle<R>, l
     let _ = app.emit_to(label, SESSION_FLUSH_EVENT, ());
 }
 
+// Alt+F4 on the last Windows editor exits the application. Keep its flushed
+// shard just as File > Quit does. A secondary close must not resurrect a tab.
+fn preserve_on_close(label: &str, editors: &[String]) -> bool {
+    cfg!(windows) && matches!(editors, [only] if only == label)
+}
+
 /// Shard removal is a read-modify-write over the shared `session.json`, so it
 /// must hold the same lock as shard saves: a surviving window's debounced save
 /// straddling this write would resurrect the closed shard. A failed removal
 /// must not trap the window open, so it is logged and the window is destroyed.
 fn finish_window_close<R: tauri::Runtime>(app: &tauri::AppHandle<R>, label: &str) {
-    {
+    if !preserve_on_close(label, &all_window_labels(app)) {
         let lock = app.state::<crate::workspace::SessionFileLock>();
         let _guard = lock.lock();
         if let Err(error) = crate::workspace::remove_session_shard(label) {
@@ -136,4 +142,23 @@ pub(crate) fn quit_app(app: tauri::AppHandle) {
 pub(crate) fn restart_app(app: tauri::AppHandle) {
     app.state::<FlushGate>().mark_restart_flushed();
     app.request_restart();
+}
+
+#[cfg(test)]
+mod tests {
+    use super::preserve_on_close;
+
+    #[test]
+    fn only_the_final_windows_editor_keeps_its_session_on_close() {
+        let main = String::from("main");
+        let other = String::from("editor-2");
+        assert!(!preserve_on_close(&main, &[main.clone(), other.clone()]));
+        assert!(!preserve_on_close(&other, std::slice::from_ref(&main)));
+        for label in [main, other] {
+            assert_eq!(
+                preserve_on_close(&label, std::slice::from_ref(&label)),
+                cfg!(windows)
+            );
+        }
+    }
 }
