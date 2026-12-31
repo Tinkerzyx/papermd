@@ -8,6 +8,7 @@ import { getGlobalLogger } from "./logger"
 export interface SessionFlushHost {
   readonly services: DesktopServices
   getWorkspace(): Workspace
+  getCaret?(tabId: number): number | undefined
   getContents(tabId: number): string | undefined
   getSessionSaveTimer(): number | null
   clearSessionSaveTimer(): void
@@ -73,8 +74,9 @@ export function installSessionFlush(host: SessionFlushHost): () => void {
     try {
       host.flushMaterializer()
       const dirtyRecoveryKeys = await flushDirtyRecoveries(host)
+      const workspace = host.getWorkspace()
       await services.saveSessionState?.(
-        extractSessionState(host.getWorkspace(), dirtyRecoveryKeys),
+        extractSessionState(workspace, dirtyRecoveryKeys, host.getCaret?.(workspace.activeId)),
       )
     } catch (error) {
       // A failed write must still ack (Rust waits on it), but the layout loss

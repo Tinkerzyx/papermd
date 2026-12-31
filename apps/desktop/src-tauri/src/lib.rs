@@ -626,9 +626,8 @@ pub fn run() {
                 tauri::WindowEvent::CloseRequested { api, .. } => {
                     // Red X / Cmd+W: the webview's 1s debounced session save
                     // would be torn down with the window, so flush first and
-                    // destroy after. Flushing THIS window only also drops its
-                    // session shard; `drive_window_close` records a request
-                    // that arrives mid-round instead of dropping it.
+                    // destroy after. The close driver owns shard retention
+                    // and records requests that arrive during a flush.
                     api.prevent_close();
                     app_lifecycle::drive_window_close(app, window.label());
                 }
