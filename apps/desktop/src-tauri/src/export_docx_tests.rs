@@ -38,7 +38,9 @@ fn write_requires_a_native_window_grant_and_consumes_the_opaque_target() {
     let directory = tempfile::tempdir().unwrap();
     let target = directory.path().join("paper.docx");
     let window = format!("docx-test-{}", directory.path().display());
-    let data = base64::engine::general_purpose::STANDARD.encode(document());
+    // A fresh ZIP can have different entry timestamps. Compare the exact input.
+    let expected = document();
+    let data = base64::engine::general_purpose::STANDARD.encode(&expected);
     assert!(crate::auth_scope::docx::mint(&window, &target).is_err());
     assert!(write_authorized(&window, "forged", &data).is_err());
     assert!(!target.exists());
@@ -46,7 +48,7 @@ fn write_requires_a_native_window_grant_and_consumes_the_opaque_target() {
     let id = crate::auth_scope::docx::mint(&window, &target).unwrap();
     assert!(write_authorized("different-window", &id, &data).is_err());
     write_authorized(&window, &id, &data).unwrap();
-    assert_eq!(std::fs::read(&target).unwrap(), document());
+    assert_eq!(std::fs::read(&target).unwrap(), expected);
     assert!(write_authorized(&window, &id, &data).is_err());
     let id = crate::auth_scope::docx::mint(&window, &target).unwrap();
     crate::auth_scope::revoke_window(&window);
