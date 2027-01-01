@@ -119,7 +119,7 @@ test('keeps wrapping inside paragraphs and headings, while arrows, caret and cli
   expect(cursor).not.toBeNull()
   expect(cursor!.y).toBeGreaterThanOrEqual(textBox.y - 8)
   expect(cursor!.y).toBeLessThan(textBox.y + textBox.height)
-  await page.keyboard.press('Meta+a')
+  await page.keyboard.press('ControlOrMeta+a')
   const copied = await content.evaluate(element => { const transfer = new DataTransfer(); element.dispatchEvent(new ClipboardEvent('copy', { bubbles: true, cancelable: true, clipboardData: transfer })); return transfer.getData('text/plain') })
   expect(copied).toBe('Alpha longer line\n\nBeta longer line\n\nGamma longer line')
   await page.evaluate(() => { window.__reviewControls.setDocument('First'); window.__reviewControls.select(5) })

@@ -1,6 +1,6 @@
 [package]
 name = "omd"
-version = "0.1.10"
+version = "0.1.11"
 description = "PaperMd, an academic Markdown editor derived from oh-my-md"
 authors = ["PaperMd", "oh-my-md contributors (upstream)"]
 license = "Apache-2.0"

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest"
+import { describe, expect, it, vi } from "vitest"
 import { EditorState } from "@codemirror/state"
 import { EditorView } from "@codemirror/view"
 import { editorExtensions } from "../src/index"
@@ -25,13 +25,12 @@ function mount(): EditorView {
   return view
 }
 
-const frame = () => new Promise(resolve => requestAnimationFrame(() => resolve(undefined)))
-
 async function settledSession(view: EditorView) {
-  // 等待渐进装饰与 follower 的 rAF 各自完成。
-  for (let i = 0; i < 8 && getTableEditSession(view.state) === null; i++) {
-    await frame()
-  }
+  // A fast animation frame can precede the progressive table decoration.
+  await vi.waitFor(() => {
+    expect(getTableEditSession(view.state)).not.toBeNull()
+    expect(view.dom.querySelector(".omd-table-cell-input")).toBeTruthy()
+  })
   return getTableEditSession(view.state)
 }
 

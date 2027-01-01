@@ -266,14 +266,14 @@ async fn write_recovery(
 async fn list_recoveries(
     window: tauri::WebviewWindow,
 ) -> Result<Vec<workspace::RecoveryRecord>, String> {
-    let label = window.label().to_string();
     blocked("recovery listing", move || {
-        let records = workspace::list_recoveries()?;
+        let label = window.label();
+        let editors = app_lifecycle::all_window_labels(window.app_handle());
+        let lock = window.state::<workspace::SessionFileLock>();
+        let records = workspace::list_recoveries(label, &editors, &lock)?;
         // A crash-recovered standalone file has no other grant on this launch.
-        auth_scope::authorize_recovered_paths(
-            &label,
-            records.iter().filter_map(|record| record.path.as_deref()),
-        );
+        let paths = records.iter().filter_map(|record| record.path.as_deref());
+        auth_scope::authorize_recovered_paths(label, paths);
         Ok(records)
     })
     .await
@@ -626,9 +626,8 @@ pub fn run() {
                 tauri::WindowEvent::CloseRequested { api, .. } => {
                     // Red X / Cmd+W: the webview's 1s debounced session save
                     // would be torn down with the window, so flush first and
-                    // destroy after. Flushing THIS window only also drops its
-                    // session shard; `drive_window_close` records a request
-                    // that arrives mid-round instead of dropping it.
+                    // destroy after. The close driver owns shard retention
+                    // and records requests that arrive during a flush.
                     api.prevent_close();
                     app_lifecycle::drive_window_close(app, window.label());
                 }
@@ -737,9 +736,9 @@ pub fn run() {
             if let tauri::RunEvent::Exit = event {
                 logging::note_clean_exit();
             }
-            // Cmd+Q / native quit arrives as ExitRequested without per-window
-            // CloseRequested. code: None marks user-initiated exits; our own
-            // post-flush `app.exit(0)` carries Some and passes through.
+            // Handle user exit requests delivered by the runtime. The macOS
+            // Quit menu and Cmd+Q enter the flush gate directly in menu.rs.
+            // Post-flush app.exit(0) carries Some and passes through.
             if let tauri::RunEvent::ExitRequested {
                 code: None, api, ..
             } = event

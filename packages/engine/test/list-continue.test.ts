@@ -1,5 +1,5 @@
 import { defaultKeymap, historyKeymap } from "@codemirror/commands"
-import { syntaxTree } from "@codemirror/language"
+import { ensureSyntaxTree } from "@codemirror/language"
 import { EditorSelection, EditorState, type Extension, type TransactionSpec } from "@codemirror/state"
 import { EditorView, keymap, type Command } from "@codemirror/view"
 import type { SyntaxNode } from "@lezer/common"
@@ -40,6 +40,13 @@ function expectUnhandled(command: Command, s: EditorState) {
   expect(dispatched).toBe(false)
 }
 
+// A transaction can return before its updated tree has caught up to the list.
+function parsedList(state: EditorState) {
+  const tree = ensureSyntaxTree(state, state.doc.length, 1000)
+  if (!tree) throw new Error("List fixture did not finish parsing")
+  return tree
+}
+
 /**
  * 结构断言：某一行最内层 `ListItem` 的嵌套深度（顶层 = 1，非列表行 = 0）。
  * 只比对源码字符串会把「重新解析后仍是外层兄弟」误判成修好 —— Tab 的 bug 正是
@@ -48,7 +55,7 @@ function expectUnhandled(command: Command, s: EditorState) {
 function listDepth(state: EditorState, lineNumber: number): number {
   const line = state.doc.line(lineNumber)
   const items: SyntaxNode[] = []
-  syntaxTree(state).iterate({
+  parsedList(state).iterate({
     from: line.from,
     to: line.to,
     enter: node => {
@@ -69,7 +76,7 @@ function listDepth(state: EditorState, lineNumber: number): number {
 function nodeNames(state: EditorState, lineNumber: number): string[] {
   const line = state.doc.line(lineNumber)
   const names: string[] = []
-  syntaxTree(state).iterate({
+  parsedList(state).iterate({
     from: line.from,
     to: line.to,
     enter: node => {

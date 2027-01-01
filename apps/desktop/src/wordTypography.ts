@@ -1,7 +1,7 @@
 import { resolveObjectTypography, type ObjectTextKind } from "./objectTypography"
 import { resolveHeadingTypography, type HeadingLevel } from "./headingTypography"
 import { WORD_SPACE_KINDS, type WordTypography } from '@omd/engine'
-import { chineseFontNames, familyNames } from './bodyTypography'
+import { chineseFontNames, westernFontNames } from './bodyTypography'
 import { resolveElementSpace } from './elementSpacing'
 import { isMacOS } from './platform'
 import { FONT_FAMILY_PRESETS, type UserSettings } from './settings'
@@ -10,7 +10,7 @@ import { FONT_FAMILY_PRESETS, type UserSettings } from './settings'
 export function wordTypography(settings: UserSettings): WordTypography {
   const space = (kind: typeof WORD_SPACE_KINDS[number]) => resolveElementSpace(settings.elementSpacingPt, kind, settings.fontSizePt)
   const systemFont = isMacOS() ? 'Helvetica Neue' : 'Segoe UI'
-  const western = (stack: string) => stack === FONT_FAMILY_PRESETS[0].value ? systemFont : familyNames(stack)[0] ?? systemFont
+  const western = (stack: string) => stack === FONT_FAMILY_PRESETS[0].value ? systemFont : westernFontNames(stack)[0] ?? systemFont
   const chineseFont = chineseFontNames(settings.chineseFontFamily)[0] ?? (isMacOS() ? 'PingFang SC' : 'Microsoft YaHei')
   const westernFont = western(settings.westernFontFamily)
   const heading = (level: HeadingLevel) => {

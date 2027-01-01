@@ -1,3 +1,4 @@
+import { checkBilingualFonts } from './checkBilingualFonts'
 import { expect, test, type Page } from '@playwright/test'
 import type {} from './review-controls'
 
@@ -86,8 +87,7 @@ test('uses independent bilingual natural metrics for heading presets and wraps w
     const root = await cdp.send('DOM.getDocument')
     const node = await cdp.send('DOM.querySelector', { nodeId: root.root.nodeId, selector: '.omd-h2' })
     const fonts = await cdp.send('CSS.getPlatformFontsForNode', { nodeId: node.nodeId })
-    expect(fonts.fonts.some(font => font.familyName === 'FangSong')).toBe(true)
-    expect(fonts.fonts.some(font => font.familyName === 'Times New Roman')).toBe(true)
+    await checkBilingualFonts(page, fonts.fonts)
     await cdp.detach()
   }
   await page.evaluate(() => window.__reviewControls.select(3, 180))

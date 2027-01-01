@@ -50,6 +50,17 @@ function edit(harness: ReturnType<typeof makeAppHarness>, tabId: number, doc: st
 }
 
 describe("App recovery drafts", () => {
+  it("keeps the recovery record when a native confirmation fails", async () => {
+    const harness = makeAppHarness()
+    harness.services.listRecoveries = vi.fn(async () => [{ key: KEY_1, label: "draft", path: null }])
+    harness.services.readRecovery = vi.fn(async () => ({ path: null, contents: "draft" }))
+    harness.services.confirmRestore = vi.fn(async () => { throw new Error("dialog unavailable") })
+    harness.renderApp()
+    await waitFor(() => expect(harness.services.confirmRestore).toHaveBeenCalledOnce())
+    expect(harness.services.readRecovery).not.toHaveBeenCalled()
+    expect(harness.services.clearRecovery).not.toHaveBeenCalled()
+  })
+
   it("restores a recovery draft when the user confirms", async () => {
     const harness = makeAppHarness()
     harness.services.listRecoveries = vi.fn(async () => [

@@ -72,6 +72,29 @@ describe("autosave scheduler", () => {
     }
   })
 
+  it("blocks only the prompted tab and invalidates its pending answer on disposal", () => {
+    vi.useFakeTimers()
+    try {
+      const { scheduler, save } = makeScheduler(makeStore())
+      scheduler.schedule(1)
+      const hold = scheduler.pause(1)
+      expect(hold?.isCurrent()).toBe(true)
+      expect(scheduler.pause(1)).toBeNull()
+      scheduler.schedule(1)
+      scheduler.schedule(2)
+      vi.advanceTimersByTime(AUTOSAVE_MS)
+      expect(save.mock.calls).toEqual([[2]])
+
+      scheduler.dispose()
+      expect(hold?.isCurrent()).toBe(false)
+      hold?.resume()
+      vi.advanceTimersByTime(AUTOSAVE_MS)
+      expect(save.mock.calls).toEqual([[2]])
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it("cancels a pending timer for a closed or manually saved tab", () => {
     vi.useFakeTimers()
     try {

@@ -9,7 +9,9 @@
 - `AboutContent.tsx` supplies both the last Preferences tab and `AboutDialog`.
   Keep the upstream identity separate from the PaperMd product name. After
   dependency changes, run `python3 scripts/collect-licenses.py` at the repository
-  root with the installed workspace and macOS Cargo cache. The local notice
+  root with the installed workspace and both Cargo targets cached via
+  `cargo fetch --locked --manifest-path apps/desktop/src-tauri/Cargo.toml
+  --target aarch64-apple-darwin --target x86_64-pc-windows-msvc`. The local notice
   inventory is loaded on demand and bundled alongside the original terms.
 - PaperMd omits the update adapter. The updater contracts below apply only to
   hosts that explicitly supply one. The local build has no release channel.
@@ -174,6 +176,7 @@ The shared principle and target contract live in the root guide and [`docs/super
 
 ## Guarded Save, Scale Tiers & Updates
 
+- **Close confirmation and recovery** (`appTabs.ts`, `autosaveScheduler.ts`, `documentSaveRunner.ts`). Keep autosave paused only for the tab awaiting a close decision. Keep recovery running. After a successful save, drain pending recovery writes before clearing the matching key and recheck for newer edits. See `App.autosaveTabs.test.tsx` and `documentSaveRunner.test.ts`.
 - **Guarded document IO & single autosave gate:** Use only `statDocument`, `readDocument`, `readDocumentStreaming`, `readDocumentVersion`, and `saveDocument`. Gate all autosaves through `documentSaveCoordinator.ts::canAutosave` (paused during conflict, save failure, or pending ordered-list normalization). Update session baseline atomically on `Saved` only.
 - **Identity before reset (`App.tsx::resetTabDocument`):** Keep tab ids stable, bump `documentId` for a new/reloaded document, and commit that identity before resetting the view. Roll back session/projection on reset failure; discard pending materialization after successful reset. Update callbacks carry their captured identities, never the active tab's.
 - **Async completion (`normalizationCoordinator.ts`, `documentSaveRunner.ts`):** Revalidate tab, document, view, and normalization notice via the existing target guards before dispatch or UI resync. Accept normalization only after a successful explicit save; cancellation/failure keeps it pending. Recovery continues while normalization pauses disk autosave. Old save completions must not clear newer edits, recovery, or dirty state.

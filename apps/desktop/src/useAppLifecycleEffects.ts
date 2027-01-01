@@ -95,6 +95,7 @@ export function useAppLifecycleEffects(host: AppLifecycleHost): UpdateActions {
     const promise = new Promise<boolean>(res => { resolve = res })
     settingsLoadedRef.current = { promise, resolve }
   }
+  const pendingCaret = useRef<{ id: number; documentId: number; head: number } | null>(null)
   const localeInitRef = useRef(false)
   const sessionSaveTimerRef = useRef<number | null>(null)
   // The debounced save may still be in Rust; quit waits for it so it cannot
@@ -125,6 +126,10 @@ export function useAppLifecycleEffects(host: AppLifecycleHost): UpdateActions {
           commitWorkspace: host.commitWorkspace,
           getContents: tabId => store.getTabDoc(tabId),
           setContents: (tabId, contents) => store.setTabDoc(tabId, contents),
+          restoreCaret: ({ id, documentId }, head) => {
+            pendingCaret.current = { id, documentId, head }
+            applyPendingCaret()
+          },
           resetTabDocument: (session, contents) => views.resetTabDocument(session, contents),
           ensureDraftTarget: host.tabs.loadDraftTarget,
           adoptRecovery: host.adoptRecovery,
@@ -230,9 +235,28 @@ export function useAppLifecycleEffects(host: AppLifecycleHost): UpdateActions {
     }
   }, [])
 
+  // The initial scratch view is already mounted, but another restored tab
+  // gets its host only after React commits the new workspace.
+  function applyPendingCaret() {
+    const target = pendingCaret.current
+    if (!target) return
+    const workspace = store.getWorkspace()
+    const active = workspace.tabs.find(tab => tab.id === workspace.activeId)
+    if (active?.id !== target.id || active.documentId !== target.documentId) {
+      pendingCaret.current = null
+      return
+    }
+    const view = host.registry.getView(target.id)
+    if (!view) return
+    pendingCaret.current = null
+    const anchor = Math.min(target.head, view.state.doc.length)
+    view.dispatch({ selection: { anchor }, scrollIntoView: true })
+  }
+
   const tabs = store.getWorkspace().tabs
   useEffect(() => {
     views.ensureViews()
+    applyPendingCaret()
     // `ensureViews` materializes every newly mounted tab (new tab, open path,
     // restore). Activation is not the only way the live set grows, so the
     // budget has to be enforced here as well as in `activateTab`.
@@ -271,6 +295,7 @@ export function useAppLifecycleEffects(host: AppLifecycleHost): UpdateActions {
     services,
     getWorkspace: () => store.getWorkspace(),
     getContents: tabId => store.getTabDoc(tabId),
+    getCaret: tabId => host.registry.getView(tabId)?.state.selection?.main?.head,
     getSessionSaveTimer: () => sessionSaveTimerRef.current,
     clearSessionSaveTimer: () => {
       if (sessionSaveTimerRef.current !== null) {

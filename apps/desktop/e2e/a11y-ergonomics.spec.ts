@@ -159,6 +159,9 @@ test("clamps a pointer-opened menu at the bottom-right corner", async ({ page })
   await page.setViewportSize({ width: 420, height: 300 })
   await page.goto(FILES_HARNESS)
 
+  // Coordinate clicks do not wait for the React tree to mount.
+  await expect(page.getByRole("treeitem", { name: "drafts", exact: true })).toBeVisible()
+
   // Right-click inside the tree near the viewport's bottom-right corner: the
   // raw pointer position would push the menu off-screen.
   await page.mouse.click(268, 288, { button: "right" })

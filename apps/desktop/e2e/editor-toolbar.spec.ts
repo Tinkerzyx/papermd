@@ -5,7 +5,7 @@ test('plain icon actions select modes in a centered fixed-color vertical rail', 
   const editor = page.locator('.editor-host:not([hidden]) .cm-content')
   await expect(editor).toContainText('Welcome')
   await editor.locator('.cm-line').first().click()
-  await page.keyboard.press('Meta+a')
+  await page.keyboard.press('ControlOrMeta+a')
   const source = '# Heading\n\n**Body** text\n\nTail'
   await page.keyboard.insertText(source)
   const toolbar = page.getByRole('group', { name: 'Editor tools', exact: true })
@@ -37,7 +37,7 @@ test('plain icon actions select modes in a centered fixed-color vertical rail', 
   await liveMode.click()
   await expect(editor.locator('.omd-h1')).toHaveText('Heading')
   await editor.click()
-  await page.keyboard.press('Meta+e')
+  await page.keyboard.press('ControlOrMeta+e')
   await expect(editor).toContainText('# Heading')
   await page.evaluate(() => window.__omdAppTest.runMenuCommand('new-tab'))
   await editor.click()

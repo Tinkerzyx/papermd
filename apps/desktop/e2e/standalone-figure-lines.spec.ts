@@ -21,7 +21,7 @@ test('renders and exports standalone figure lines without blank separators and u
   const at = SOURCE.indexOf('![Flow caption]')
   await page.evaluate(pos => { window.__reviewControls.select(pos); window.__reviewControls.type('Inline ') }, at)
   await expect(page.locator('.omd-figure-caption')).toHaveCount(1)
-  await page.keyboard.press('Meta+z')
+  await page.keyboard.press('ControlOrMeta+z')
   await page.evaluate(() => window.__reviewControls.select(window.__reviewControls.text().length))
   await expect(page.locator('.omd-figure-caption')).toHaveCount(2)
   await page.evaluate(source => window.__reviewControls.select(source.indexOf('fig:flow}') + 4), SOURCE)

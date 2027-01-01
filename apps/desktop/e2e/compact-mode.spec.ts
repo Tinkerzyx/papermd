@@ -84,7 +84,7 @@ test("Enter creates one standard paragraph, supports IME, and paragraph merging 
   await page.evaluate(() => window.__reviewControls.select(7))
   await page.keyboard.press("Backspace")
   expect(await page.evaluate(() => window.__reviewControls.text())).toBe("First新增正文")
-  await page.keyboard.press("Meta+z")
+  await page.keyboard.press("ControlOrMeta+z")
   expect(await page.evaluate(() => window.__reviewControls.text())).toBe("First\n\n新增正文")
   await page.evaluate(() => window.__reviewControls.select(5))
   await page.keyboard.press("Delete")

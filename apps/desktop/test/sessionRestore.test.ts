@@ -128,3 +128,17 @@ describe("sessionRestore model", () => {
     expect(parseSessionState(json)?.activeTabIndex).toBe(0)
   })
 })
+
+it("round trips the active hot exit caret and ignores invalid offsets", () => {
+  const path = "/notes/chapter.md"
+  const version = { resolvedPath: path, fingerprint: "v1:a" }
+  const tab = createFileSession(1, path, "chapter", version)
+  const workspace = { ...createWorkspace(), tabs: [tab], activeId: tab.id }
+  const state = extractSessionState(workspace, new Map(), 5)
+  expect(parseSessionState(JSON.stringify(state))?.activeCaret).toBe(5)
+  for (const activeCaret of [-1, 1.5, "5", null, Number.MAX_SAFE_INTEGER + 1]) {
+    const parsed = parseSessionState(JSON.stringify({ ...state, activeCaret }))
+    expect(parsed?.activeCaret).toBeUndefined()
+    expect(parsed?.activePath).toBe(path)
+  }
+})

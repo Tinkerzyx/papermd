@@ -2,10 +2,11 @@
 
 [Tracking issue #1](https://github.com/Tinkerzyx/papermd/issues/1) · [Feature guide](./papermd.md) · [Sample](./sample/chapter.md) · [Manual QA](../manual-qa.md)
 
-PaperMd 0.1.10 is a derivative of Zuixi/oh-my-md at `ef82285`. The first
-PaperMd snapshot is tagged `papermd-baseline-0.1.10`. Its macOS build has
-been exercised locally. The Windows installer, runtime and desktop Word checks
-are open until real hardware results are recorded. Keep one shared source tree.
+PaperMd 0.1.11 shares a source tree across macOS and Windows x64. The
+original snapshot is tagged `papermd-baseline-0.1.10` and derives from
+Zuixi/oh-my-md at `ef82285`. The baseline commands below reproduce the
+original handoff. For a new verification, substitute the exact candidate
+commit for the baseline tag and record it in the tracking issue.
 
 ## Start on a Windows x64 machine
 
@@ -16,6 +17,42 @@ and Clippy, Visual Studio C++ Build Tools with Desktop development with C++ and
 a Windows SDK, and the Edge WebView2 runtime. See the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/).
 Native Word is needed for final visual and editing checks. Keep installers,
 diagnostics and copies of test documents outside the tracked tree.
+
+### Check the Windows shell and bundler
+
+The desktop version-sync test starts Git Bash by name. A default Git for
+Windows installation can expose only `git.exe`. In that case, add its
+`bin` directory to this PowerShell session. Hooks also use `python3` inside
+Bash. Verify it runs the installed Python interpreter. If only `python`
+works, a session-local shim is sufficient.
+
+```powershell
+$gitRoot = Split-Path (Split-Path (Get-Command git.exe).Source)
+$env:Path = "$(Join-Path $gitRoot 'bin');$env:Path"
+bash --version
+bash -c 'python3 --version'
+if ($LASTEXITCODE -ne 0) {
+  python --version
+  $shim = New-Item -ItemType Directory -Path (Join-Path $env:TEMP ([guid]::NewGuid()))
+  [IO.File]::WriteAllText((Join-Path $shim.FullName 'python3'), "#!/bin/sh`nexec python `"`$@`"`n")
+  $env:Path = "$($shim.FullName);$env:Path"
+  bash -c 'python3 --version'
+}
+```
+
+A first NSIS build or a CLI upgrade may need to fetch tools after Rust
+linking succeeds. For the locked Tauri CLI 2.12.6, the official releases are
+[NSIS 3.13](https://github.com/tauri-apps/binary-releases/releases/tag/nsis-3.13)
+and [nsis-tauri-utils 0.5.3](https://github.com/tauri-apps/nsis-tauri-utils/releases/tag/nsis_tauri_utils-v0.5.3).
+If the release URL times out, obtain the same assets through the GitHub
+Releases API and verify their digests against the release metadata and
+the pinned bundler. In a fresh cache the extracted `nsis-3.13` directory
+becomes `%LOCALAPPDATA%\tauri\NSIS`, with `NSIS.exe` at its root and
+`nsis_tauri_utils.dll` in `Plugins\x86-unicode\additional`. Keep other
+tool versions intact. Rerun the complete build so Tauri validates the cache.
+Record any original download failure independently of the retry.
+
+### Verify the snapshot
 
 In PowerShell on a fresh machine, check out the fixed snapshot. If a checkout
 already exists, inspect its status and remotes first. Keep local edits and use
@@ -116,10 +153,12 @@ release workflows, use upstream signing keys, or enable the upstream updater.
   references after renumbering. Inspect the table borders, caption grouping,
   chapter restarts, revision colors and page layout. Track untested Word
   behavior explicitly if Word is unavailable.
-- **Packaging.** The checked-in NSIS sidebar and installer asset generator
-  still have upstream branding. The dependency inventory is currently for Apple
-  silicon. Regenerate and check Windows artwork and platform-specific notices
-  before distribution. Retain the original copyright and [NOTICE](../../NOTICE).
+- **Packaging.** At the original baseline, installer assets used upstream
+  branding and the dependency list covered Apple silicon. The Windows
+  integration candidate adds PaperMd artwork, Windows notices and NSIS
+  Open With registration. Check the installed icon, all four license files,
+  default application and side-by-side launch before each release. Verify
+  MSI separately. Retain the original copyright and [NOTICE](../../NOTICE).
   The old release automation assumes upstream artifacts and signing credentials.
 
 ## Evidence to put on the issue and PR

@@ -93,3 +93,60 @@ describe("per-tab autosave", () => {
     expect(harness.disk("/notes/a.md").contents()).toBe("a")
   })
 })
+
+describe("a pending native close prompt", () => {
+  const path = "/notes/draft.md"
+
+  async function prompt() {
+    const app = createAppHarness(editor)
+    let answer!: (ok: boolean) => void
+    let fail!: (error: Error) => void
+    const decision = new Promise<boolean>((resolve, reject) => { answer = resolve; fail = reject })
+    app.services.confirmClose = vi.fn(() => decision)
+    app.seedFile(path, "saved")
+    app.renderApp({ autosaveMs: AUTOSAVE_MS, docMaterializeMs: SWITCH_AFTER_MS })
+    await app.openFileTab(path, "saved")
+    vi.useFakeTimers()
+    const edit = (doc: string) => app.editorForTab(1).emit({
+      doc, docChanged: true, pendingNormalization: null,
+    })
+    edit("draft")
+    app.requestCloseTab(1)
+    return { app, edit, answer, fail }
+  }
+
+  async function waitPastAutosave() {
+    await act(async () => { await vi.advanceTimersByTimeAsync(AUTOSAVE_MS * 2) })
+  }
+
+  it("keeps disk unchanged through a slow confirmation and closes exactly once", async () => {
+    const { app, answer } = await prompt()
+    await waitPastAutosave()
+    expect(app.disk(path).contents()).toBe("saved")
+    expectPathShown(path, { dirty: true })
+    app.requestCloseTab(1)
+    expect(app.services.confirmClose).toHaveBeenCalledOnce()
+    await act(async () => { answer(true) })
+    expectPathShown("unnamed")
+    await waitPastAutosave()
+    expect(app.disk(path).contents()).toBe("saved")
+  })
+
+  it.each(["cancel", "reject", "new edit", "edit then undo"])(
+    "resumes autosave after %s without applying stale consent",
+    async outcome => {
+      const { app, edit, answer, fail } = await prompt()
+      if (outcome === "new edit" || outcome === "edit then undo") edit("later")
+      if (outcome === "edit then undo") edit("draft")
+      await waitPastAutosave()
+      expect(app.disk(path).contents()).toBe("saved")
+      await act(async () => {
+        if (outcome === "reject") fail(new Error("native prompt unavailable"))
+        else answer(outcome !== "cancel")
+      })
+      expectPathShown(path, { dirty: true })
+      await waitPastAutosave()
+      expect(app.disk(path).contents()).toBe(outcome === "new edit" ? "later" : "draft")
+    },
+  )
+})

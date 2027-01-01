@@ -14,12 +14,11 @@ SRC_ICON = ROOT / "apps/desktop/app-icon.png"
 TAURI_CONF = ROOT / "apps/desktop/src-tauri/tauri.conf.json"
 OUT_DIR = ROOT / "apps/desktop/src-tauri/icons"
 
-PRODUCT_NAME = "oh-my-md"
 SIDEBAR_W, SIDEBAR_H = 164, 314
 WIX_BANNER_W, WIX_BANNER_H = 493, 58
 WIX_DIALOG_W, WIX_DIALOG_H = 493, 312
 
-# WixUI paints a transparent black page title ("Installing oh-my-md", …) over
+# WixUI paints a transparent black page title ("Installing PaperMd", …) over
 # X=15..215 dialog units of the banner on every inner page, at any DPI. Keep
 # this strip flat background — no baked-in logo or text. Drift-guarded by
 # WIX_BANNER_TITLE_SAFE_W / WIX_BANNER_BG in apps/desktop/test/tauriConfig.test.ts.
@@ -33,12 +32,15 @@ LOGO_SIZE = 72
 LOGO_TOP = 48
 
 
-def read_version() -> str:
+def read_identity() -> tuple[str, str]:
     data = json.loads(TAURI_CONF.read_text(encoding="utf-8"))
+    name = data.get("productName")
+    if not isinstance(name, str) or not name.strip():
+        raise SystemExit(f"missing productName in {TAURI_CONF}")
     version = data.get("version")
     if not isinstance(version, str) or not version:
         raise SystemExit(f"missing version in {TAURI_CONF}")
-    return version
+    return name, version
 
 
 def load_font(size: int, bold: bool = False) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
@@ -86,21 +88,21 @@ def draw_centered_text(
     draw.text((x, y), text, font=font, fill=fill)
 
 
-def render_brand_panel(width: int, height: int, logo: Image.Image, version: str) -> Image.Image:
+def render_brand_panel(width: int, height: int, logo: Image.Image, name: str, version: str) -> Image.Image:
     panel = vertical_gradient((width, height), BRAND_TOP, BRAND_BOT)
     paste_logo(panel, logo, LOGO_TOP)
     draw = ImageDraw.Draw(panel)
     name_font = load_font(18, bold=True)
     version_font = load_font(12)
-    draw_centered_text(draw, PRODUCT_NAME, LOGO_TOP + LOGO_SIZE + 20, name_font, PANEL_TEXT, width)
+    draw_centered_text(draw, name, LOGO_TOP + LOGO_SIZE + 20, name_font, PANEL_TEXT, width)
     version_text = f"v{version}"
     version_color = (int(PANEL_TEXT[0] * 0.85), int(PANEL_TEXT[1] * 0.85), int(PANEL_TEXT[2] * 0.85))
     draw_centered_text(draw, version_text, LOGO_TOP + LOGO_SIZE + 46, version_font, version_color, width)
     return panel
 
 
-def render_sidebar(logo: Image.Image, version: str) -> Image.Image:
-    return render_brand_panel(SIDEBAR_W, SIDEBAR_H, logo, version)
+def render_sidebar(logo: Image.Image, name: str, version: str) -> Image.Image:
+    return render_brand_panel(SIDEBAR_W, SIDEBAR_H, logo, name, version)
 
 
 def render_wix_dialog(sidebar: Image.Image) -> Image.Image:
@@ -146,9 +148,9 @@ def main() -> None:
     if not SRC_ICON.exists():
         raise SystemExit(f"missing source icon: {SRC_ICON}")
 
-    version = read_version()
+    name, version = read_identity()
     logo = Image.open(SRC_ICON)
-    sidebar = render_sidebar(logo, version)
+    sidebar = render_sidebar(logo, name, version)
     save_bmp(sidebar, OUT_DIR / "nsis-sidebar.bmp")
     save_bmp(render_wix_dialog(sidebar), OUT_DIR / "wix-dialog.bmp")
     save_bmp(render_wix_banner(logo), OUT_DIR / "wix-banner.bmp")

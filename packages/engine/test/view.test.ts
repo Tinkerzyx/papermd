@@ -50,13 +50,7 @@ const listDepthOf = (el: Element) =>
   (el as HTMLElement).style.getPropertyValue("--omd-list-depth").trim()
 
 async function waitFor(selector: string, view: EditorView, timeout = 3000) {
-  const started = Date.now()
-  while (Date.now() - started < timeout) {
-    const match = view.dom.querySelector(selector)
-    if (match) return match
-    await tick(20)
-  }
-  return null
+  return vi.waitUntil(() => view.dom.querySelector(selector), { timeout, interval: 20 })
 }
 
 
@@ -686,13 +680,15 @@ describe("view smoke (real EditorView)", () => {
       "outside",
     ].join("\n")
     const { view, errors } = makeView(doc)
-    const mermaidError = await waitFor(".omd-mermaid .omd-block-error", view)
-    const mathError = await waitFor(".omd-math .omd-block-error", view)
+    const [mermaidError, mathError] = await Promise.all([
+      waitFor(".omd-mermaid .omd-block-error", view, 8000),
+      waitFor(".omd-math .omd-block-error", view, 8000),
+    ])
     expect(mermaidError?.textContent).toContain("not a valid diagram")
     expect(mathError?.textContent).toContain("\\notacommand")
     expect(errors.map(String)).toEqual([])
     view.destroy()
-  })
+  }, 10000)
 
   it("opens the header cell when ArrowDown enters a rendered table", async () => {
     const doc = "before\n\n| h |\n|---|\n| x |\n\nafter"

@@ -415,7 +415,7 @@ describe("FileTree sidebar menu", () => {
     fireEvent.click(screen.getByRole("menuitem", { name: "Delete" }))
 
     expect(harness.services.confirmClose).toHaveBeenCalledOnce()
-    expect(harness.services.confirmDelete).toHaveBeenCalledWith("/notes/doc.md")
+    await waitFor(() => expect(harness.services.confirmDelete).toHaveBeenCalledWith("/notes/doc.md"))
     await waitFor(() => expectPathShown("unnamed"))
     expect(screen.queryByText("doc.md")).toBeNull()
   })

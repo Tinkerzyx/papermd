@@ -350,13 +350,14 @@ The process-global Tauri asset scope is not an authorization mechanism. Target:
 
 - CSP: `script-src 'self'`; no `unsafe-inline`, `unsafe-eval`, remote scripts, or
   `object`/`frame` origins. Keep `create`/`eval` out of the renderer.
-- Tauri capabilities and plugin permissions are part of this boundary. Keep
-  `capabilities/default.json` minimal (`["core:default"]` only); native dialog,
-  updater (`update_check`, `update_download`, `update_cancel_download`,
-  `update_install`, `update_discard`, `update_status`, `prepare_update_restart`),
-  and process lifecycle (`quit_app`, `restart_app`) commands stay Rust-only —
-  raw `dialog:*`, `updater:*`, and `process:*` plugin permissions are withheld
-  from the renderer and enforced by `tauriConfig.test.ts` + `command-inventory.toml`.
+- `capabilities/default.json` grants editor windows `core:default` and
+  `dialog:allow-message` only. The latter enables asynchronous native
+  confirmation messages and grants no file or directory access. Native file
+  pickers, updater operations and lifecycle commands remain Rust-owned.
+  `tauriConfig.test.ts` and `command-inventory.toml` guard this boundary.
+- The recovery listing filters keys already claimed in another live editor's
+  session before reading draft headers or granting recovered paths. A file
+  path alone cannot identify a draft across windows.
 - `set_interface_zoom` takes one preset percentage. The host applies it only
   to the invoking editor WebView, excluding export hosts. The renderer cannot
   name a target window or use a general-purpose WebView mutation capability.

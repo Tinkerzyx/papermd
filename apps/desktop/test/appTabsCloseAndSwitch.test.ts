@@ -139,7 +139,7 @@ function makeHarness(options: {
     setOpeningProgress: vi.fn(),
     revealFolder: vi.fn(),
     rememberRecent: vi.fn(),
-    cancelAutosave: vi.fn(),
+    autosave: { cancel: vi.fn(), pause: () => ({ isCurrent: () => true, resume: vi.fn() }) },
   }
   const lifecycle = createTabLifecycle(deps)
   return {

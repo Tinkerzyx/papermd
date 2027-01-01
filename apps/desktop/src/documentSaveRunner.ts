@@ -87,9 +87,8 @@ export interface DocumentSaveHost {
   readonly rememberRecent: (path: string) => void
   readonly syncDoc: (doc: string, tabId: number) => void
   readonly clearRecovery: (key: string) => void
-  /** Stops the tab's pending draft write when its recovery identity moved
-   *  (save-as): a timer armed under the old key must not resurrect the record
-   *  just deleted. Absent in hosts without a recovery writer. */
+  /** Stops pending drafts, drains in-flight writes and re-arms newer edits.
+   *  Absent in hosts without a recovery writer. */
   readonly cancelPendingRecovery?: (tabId: number) => Promise<void>
   readonly operationSeq: { current: number }
   readonly enqueue: (tabId: number, work: () => Promise<void>) => Promise<void>
@@ -280,15 +279,9 @@ export function createGuardedDocumentSaver(host: DocumentSaveHost) {
           // 选区/滚动等事务复用同一不可变对象），故身份相等 ⟹ 内容与 snapshot
           // 逐字节一致；保存期间有过编辑则身份必变，退回全量 flatten，绝不用
           // 旧快照覆盖新编辑。
-          host.syncDoc(
-            view.state.doc === docAtStart ? snapshot : view.state.doc.toString(),
-            tabId,
-          )
-          host.clearRecovery(savedRecoveryKey)
-          if (previousRecoveryKey !== savedRecoveryKey) {
-            await host.cancelPendingRecovery?.(tabId)
-            host.clearRecovery(previousRecoveryKey)
-          }
+          const syncedDoc = view.state.doc
+          const contents = syncedDoc === docAtStart ? snapshot : syncedDoc.toString()
+          host.syncDoc(contents, tabId)
           host.setSaveStates(updateTabSaveState(
             host.getSaveStates(),
             tabId,
@@ -303,6 +296,18 @@ export function createGuardedDocumentSaver(host: DocumentSaveHost) {
             )
             host.setNormalization(done.nextState)
             if (done.transaction) view.dispatch(done.transaction)
+          }
+          if (previousRecoveryKey !== savedRecoveryKey) {
+            host.clearRecovery(savedRecoveryKey)
+            await host.cancelPendingRecovery?.(tabId)
+            host.clearRecovery(previousRecoveryKey)
+          } else if (!sessionDirty(saved, contents)) {
+            // A draft queued before Save can otherwise recreate the deleted
+            // record. A later edit shares this key and must keep its draft.
+            await host.cancelPendingRecovery?.(tabId)
+            if (stillTarget() && host.getTab(tabId) === saved && view.state.doc === syncedDoc) {
+              host.clearRecovery(savedRecoveryKey)
+            }
           }
           return
         }

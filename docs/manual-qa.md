@@ -1,5 +1,24 @@
 # PaperMd manual QA checklist
 
+## Close, save and restore on desktop
+
+Use a disposable copy of the [sample](guides/sample) and an isolated profile.
+Keep a second copy of the saved file for the on-disk comparisons.
+
+- [ ] Type in a saved document and immediately close its tab. Leave the prompt
+  open beyond the autosave delay. The original file must remain unchanged.
+  Accept to discard only that edit. Repeat with Cancel and confirm the tab
+  keeps the edit and autosaves it. Also try the close button and an untitled tab.
+- [ ] Edit and save immediately. Wait past the recovery delay, then quit and
+  reopen. Check the saved bytes and confirm there is no duplicate draft prompt.
+  A newer edit made while the save is in flight must remain recoverable.
+- [ ] On macOS, test both Command+Q and the application menu Quit item.
+  Check that the active file, its caret and an unsaved untitled tab all return.
+  Do not substitute a force quit or an OS termination request for this check.
+- [ ] Leave a distinct unsaved draft in a second window and quit both at once.
+  On relaunch, the second window must restore it exactly once. The main window
+  must still offer unclaimed drafts, even for the same file path.
+
 ## Local installation and attribution
 
 - [ ] Verify the installed PaperMd bundle has identifier `local.papermd.desktop`,

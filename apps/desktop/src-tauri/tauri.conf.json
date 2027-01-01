@@ -2,7 +2,7 @@
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "PaperMd",
   "mainBinaryName": "PaperMd",
-  "version": "0.1.10",
+  "version": "0.1.11",
   "identifier": "local.papermd.desktop",
   "build": {
     "beforeDevCommand": "pnpm dev",

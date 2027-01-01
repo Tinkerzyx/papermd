@@ -1,7 +1,7 @@
 # PaperMd feature guide and acceptance checks
 
 PaperMd is a desktop Markdown editor for academic writing. The independent
-baseline is `papermd-baseline-0.1.10`. The native app reports version 0.1.10.
+baseline is `papermd-baseline-0.1.10`. The native app reports version 0.1.11.
 For a reproducible report also record `git rev-parse HEAD`. Implementation notes
 are in [designs](../superpowers/specs), [plans](../superpowers/plans) and
 [manual QA](../manual-qa.md). The [Windows handoff](./windows-x64-handoff.md)

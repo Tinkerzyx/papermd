@@ -44,7 +44,7 @@ test('previous/next use the whole document; acceptance handles cursor, selection
   await previous.click()
   await accept.click()
   await expect.poll(() => page.evaluate(() => window.__reviewControls.text())).toBe('Start first plain {++second++} end.\n\nTail')
-  await page.keyboard.press('Meta+z')
+  await page.keyboard.press('ControlOrMeta+z')
   await expect.poll(() => page.evaluate(() => window.__reviewControls.text())).toBe(source)
   await expect(page.locator('.omd-review-addition').first()).toBeVisible()
   await page.evaluate(() => window.__reviewControls.select(0, 3))

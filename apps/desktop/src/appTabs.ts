@@ -24,6 +24,8 @@ import type { EditorRegistry } from "./editorRegistry"
 import type { DocumentViews } from "./documentViews"
 import type { DocumentOpen } from "./documentOpen"
 import type { RecoveryWriter } from "./recoveryWriter"
+import type { AutosaveScheduler } from "./autosaveScheduler"
+import { getGlobalLogger } from "./logger"
 import type { TabSaveQueues } from "./documentSaveCoordinator"
 import type { DesktopServices } from "./desktopServices"
 import { clearRecoveryAfterForget } from "./recoveryCleanup"
@@ -51,8 +53,7 @@ export interface TabLifecycleDeps {
   readonly setOpeningProgress: (progress: { bytesRead: number; byteLength: number } | null) => void
   readonly revealFolder: (path: string) => void
   readonly rememberRecent: (path: string) => void
-  /** Cancels one tab's own autosave timer (tab closed or became clean). */
-  readonly cancelAutosave: (tabId: number) => void
+  readonly autosave: Pick<AutosaveScheduler, "cancel" | "pause">
   /** Drops any per-tab large-doc notice when a tab is closed. */
   readonly clearTabNotice?: (tabId: number) => void
 }
@@ -67,7 +68,7 @@ export interface TabLifecycle {
   readonly newTab: (contents?: string) => void
   readonly closeTabInternal: (
     id: number,
-    options: { confirm: boolean; allowReplaceLast: boolean },
+    options: { confirm: false; allowReplaceLast: boolean },
   ) => boolean
   readonly requestCloseTab: (id: number) => void
 }
@@ -228,18 +229,10 @@ export function createTabLifecycle(deps: TabLifecycleDeps): TabLifecycle {
 
   function closeTabInternal(
     id: number,
-    options: { confirm: boolean; allowReplaceLast: boolean },
+    options: { confirm: false; allowReplaceLast: boolean },
   ): boolean {
     const tab = tabById(id)
     if (!tab) return false
-    const contents = store.getTabDoc(id)
-    if (
-      options.confirm
-      && sessionDirty(tab, contents)
-      && !(deps.services.confirmClose ?? deps.services.confirmDiscard)()
-    ) {
-      return false
-    }
     let currentWorkspace = store.getWorkspace()
     if (options.allowReplaceLast && currentWorkspace.tabs.length === 1) {
       const replacement = createSession(currentWorkspace.nextId)
@@ -260,7 +253,7 @@ export function createTabLifecycle(deps: TabLifecycleDeps): TabLifecycle {
       // In-flight saves keep running, but no later open should await this queue.
       deps.tabSaveQueues.delete(id)
       materializer.discard(id)
-      deps.cancelAutosave(id)
+      deps.autosave.cancel(id)
       deps.clearTabNotice?.(id)
       deps.documentScaleRegistry.remove(id)
       registry.destroy(id)
@@ -286,7 +279,7 @@ export function createTabLifecycle(deps: TabLifecycleDeps): TabLifecycle {
     return !closed.tabs.some(item => item.id === id)
   }
 
-  function requestCloseTab(id: number): void {
+  async function requestCloseTab(id: number): Promise<void> {
     materializer.flush()
     // Closing the last file swaps in a fresh untitled scratch (same swap as the
     // delete path). A clean untitled lone tab would only be swapped for an
@@ -302,7 +295,31 @@ export function createTabLifecycle(deps: TabLifecycleDeps): TabLifecycle {
     ) {
       return
     }
-    closeTabInternal(id, { confirm: true, allowReplaceLast: true })
+    const tab = tabById(id)
+    if (!tab) return
+    const contents = store.getTabDoc(id)
+    const hold = deps.autosave.pause(id)
+    if (!hold) return
+    try {
+      if (sessionDirty(tab, contents)) {
+        const version = store.getDocVersion(id)
+        let confirmed: boolean
+        try {
+          const answer = (deps.services.confirmClose ?? deps.services.confirmDiscard)()
+          confirmed = typeof answer === "boolean" ? answer : await answer
+        } catch {
+          getGlobalLogger().warn("ui", "Close confirmation unavailable; tab kept open")
+          return
+        }
+        if (!confirmed || !hold.isCurrent()) return
+        // Even an edit followed by undo invalidates the original question.
+        materializer.flushTab(id)
+        if (tabById(id) !== tab || store.getDocVersion(id) !== version || store.getTabDoc(id) !== contents) return
+      }
+      closeTabInternal(id, { confirm: false, allowReplaceLast: true })
+    } finally {
+      hold.resume()
+    }
   }
 
   return {

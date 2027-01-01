@@ -94,7 +94,7 @@ export function useSnapshotHistory(deps: SnapshotHistoryDeps): SnapshotHistory {
       })
   }, [deps, fail, services, state.path, t])
 
-  const restoreInPlace = useCallback((entry: SnapshotEntry): void => {
+  const restoreInPlace = useCallback(async (entry: SnapshotEntry): Promise<void> => {
     const path = state.path
     const read = services.readSnapshot
     if (!path || !read) return
@@ -105,12 +105,14 @@ export function useSnapshotHistory(deps: SnapshotHistoryDeps): SnapshotHistory {
     }
     // Replacing a buffer that holds edits the disk does not have would destroy
     // them silently; ask first, exactly like a close.
-    if (store.isTabDirty(tab.id) && !(services.confirmClose ?? services.confirmDiscard)()) {
+    const version = store.getDocVersion(tab.id)
+    if (store.isTabDirty(tab.id) && !await (services.confirmClose ?? services.confirmDiscard)()) {
       return
     }
     void read(path, entry.fileName)
       .then(contents => {
         if (!deps.isMounted()) return
+        if (!store.getWorkspace().tabs.includes(tab) || store.getDocVersion(tab.id) !== version) return
         deps.activateTab(tab.id)
         if (!deps.restoreTabContents(tab.id, contents)) {
           deps.showTransientStatus(t("history.failed"))

@@ -58,23 +58,22 @@ fn raw_families() -> Vec<String> {
 }
 
 #[cfg(windows)]
-fn raw_families() -> Vec<String> {
-    // SAFETY: creating the shared, read-only DirectWrite factory is safe from
-    // any thread and takes no caller-owned pointers.
-    let Ok(factory) =
-        (unsafe { DWriteCreateFactory::<IDWriteFactory>(DWRITE_FACTORY_TYPE_SHARED) })
-    else {
-        return Vec::new();
-    };
-    let mut system: Option<IDWriteFontCollection> = None;
-    // SAFETY: `system` is a valid out-pointer for the duration of the call.
-    if unsafe { factory.GetSystemFontCollection(&mut system, false) }.is_err() {
-        return Vec::new();
+pub(crate) fn system_font_collection() -> windows::core::Result<IDWriteFontCollection> {
+    // SAFETY: the shared factory takes no caller pointers. The collection
+    // out-parameter is initialized and lives through the synchronous call.
+    unsafe {
+        let factory = DWriteCreateFactory::<IDWriteFactory>(DWRITE_FACTORY_TYPE_SHARED)?;
+        let mut system = None;
+        factory.GetSystemFontCollection(&mut system, false)?;
+        system.ok_or_else(windows::core::Error::empty)
     }
-    let Some(system) = system else {
+}
+
+#[cfg(windows)]
+fn raw_families() -> Vec<String> {
+    let Ok(system) = system_font_collection() else {
         return Vec::new();
     };
-
     let count = unsafe { system.GetFontFamilyCount() };
     (0..count)
         .filter_map(|index| {
@@ -82,14 +81,14 @@ fn raw_families() -> Vec<String> {
             // freshly initialized local.
             let family = unsafe { system.GetFontFamily(index) }.ok()?;
             let names = unsafe { family.GetFamilyNames() }.ok()?;
-            preferred_family_name(&names)
+            preferred_name(&names)
         })
         .collect()
 }
 
-/// Picks the en-US spelling of a family name, falling back to the first entry.
+/// Picks the en-US spelling of a localized name, falling back to the first entry.
 #[cfg(windows)]
-fn preferred_family_name(names: &IDWriteLocalizedStrings) -> Option<String> {
+pub(crate) fn preferred_name(names: &IDWriteLocalizedStrings) -> Option<String> {
     use windows::core::{w, BOOL};
 
     let mut index = 0;

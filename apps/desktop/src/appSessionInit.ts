@@ -53,6 +53,7 @@ export interface AppSessionInitHost {
   getContents(tabId: number): string
   setContents(tabId: number, contents: string): void
   /** 主 tab 装载（经 resetTabDocumentRef 转发，防过期闭包）。 */
+  restoreCaret?(session: EditorSession, head: number): void
   resetTabDocument(session: EditorSession, contents: string): boolean
   /** Loads the tab holding `path` if the session restored it lazily, so its
    *  disk baseline/version exists before the draft is mounted. A failed load
@@ -241,6 +242,9 @@ async function restoreHotExitTabs(
   }
   const active = activeSession(host.getWorkspace())
   host.syncDoc(host.getContents(active.id), active.id)
+  if (active.id === activeTabId && state.activeCaret !== undefined) {
+    host.restoreCaret?.(active, state.activeCaret)
+  }
 
   for (const item of restored) {
     if (item.draftKey !== null) {
@@ -393,7 +397,15 @@ export async function restoreDrafts(
     // A Hot Exit already restored this buffer as a live tab; offering it again
     // would duplicate the user's work behind a crash prompt.
     if (claimedRecoveryKeys.has(record.key)) continue
-    if (!services.confirmRestore?.(record.label)) {
+    let restore: boolean | undefined
+    try {
+      restore = await services.confirmRestore?.(record.label)
+    } catch {
+      // A failed prompt is not consent to erase a recoverable draft.
+      continue
+    }
+    if (restore === undefined) continue
+    if (!restore) {
       await discardRecovery(services, record.key)
       continue
     }
