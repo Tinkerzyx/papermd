@@ -51,17 +51,24 @@ impl Default for MenuState {
 
 /// Install the native menu and route item ids.
 ///
-/// `new-window` creates an editor window natively; window-menu commands are
+/// `quit` flushes every editor and `new-window` creates a new one. Window commands are
 /// handled natively in Rust against the focused window (they must not reach
 /// the webview); everything else is forwarded as `menu-command` to the
 /// focused window only — macOS's app-level menu has no window identity, so
 /// the registry's MRU decides. With zero windows the command is dropped.
-pub fn install<R: Runtime>(app: &App<R>) -> tauri::Result<()> {
+pub fn install(app: &App) -> tauri::Result<()> {
     let state = MenuState::default();
     rebuild_from_state(app.handle(), &state.recents, &state.locale)?;
     app.manage(Mutex::new(state));
     app.on_menu_event(|handle, event| {
         let id = event.id().as_ref();
+        // AppKit's predefined Quit sends terminate: directly. Start the flush
+        // here while all editors can still write and acknowledge their shards.
+        if cfg!(target_os = "macos") && id == "quit" {
+            crate::logging::note_exit_intent(handle, "user");
+            crate::app_lifecycle::drive_app_exit(handle);
+            return;
+        }
         if id == "new-window" {
             // Run off the event-loop thread so window creation never re-enters
             // native callbacks, and failures are logged instead of crashing.
@@ -363,7 +370,7 @@ fn app_submenu<R: Runtime, M: Manager<R>>(app: &M, l: &MenuLabels) -> tauri::Res
         .item(&PredefinedMenuItem::hide_others(app, Some(l.hide_others))?)
         .item(&PredefinedMenuItem::show_all(app, Some(l.show_all))?)
         .separator()
-        .item(&PredefinedMenuItem::quit(app, Some(l.quit))?)
+        .item(&item(app, "quit", l.quit, Some("CmdOrCtrl+Q"))?)
         .build()
 }
 

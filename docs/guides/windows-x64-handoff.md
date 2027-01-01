@@ -152,10 +152,12 @@ release workflows, use upstream signing keys, or enable the upstream updater.
   references after renumbering. Inspect the table borders, caption grouping,
   chapter restarts, revision colors and page layout. Track untested Word
   behavior explicitly if Word is unavailable.
-- **Packaging.** The checked-in NSIS sidebar and installer asset generator
-  still have upstream branding. The dependency inventory is currently for Apple
-  silicon. Regenerate and check Windows artwork and platform-specific notices
-  before distribution. Retain the original copyright and [NOTICE](../../NOTICE).
+- **Packaging.** At the original baseline, installer assets used upstream
+  branding and the dependency list covered Apple silicon. The Windows
+  integration candidate adds PaperMd artwork, Windows notices and NSIS
+  Open With registration. Check the installed icon, all four license files,
+  default application and side-by-side launch before each release. Verify
+  MSI separately. Retain the original copyright and [NOTICE](../../NOTICE).
   The old release automation assumes upstream artifacts and signing credentials.
 
 ## Evidence to put on the issue and PR

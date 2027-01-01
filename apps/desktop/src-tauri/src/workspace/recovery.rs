@@ -10,11 +10,12 @@
 //! still readable: the whole file is the draft and `path` is unknown.
 
 use serde::{Deserialize, Serialize};
+use std::collections::HashSet;
 use std::fs;
 use std::io::{BufRead, BufReader, Read};
 use std::path::{Path, PathBuf};
 
-use super::config_dir;
+use super::{config_dir, read_session_snapshot_at, SessionFileLock, SessionSnapshot};
 
 /// Versioned marker; bump it if the header shape ever changes incompatibly.
 const HEADER_MAGIC: &str = "OMD-RECOVERY 1\n";
@@ -62,13 +63,62 @@ pub fn write_recovery(key: String, path: Option<String>, contents: String) -> Re
     crate::atomic_write(&dir.join(valid_key(&key)?), body.as_bytes())
 }
 
-pub fn list_recoveries() -> Result<Vec<RecoveryRecord>, String> {
-    let dir = recovery_dir();
+pub fn list_recoveries(
+    requester: &str,
+    live_editors: &[String],
+    lock: &SessionFileLock,
+) -> Result<Vec<RecoveryRecord>, String> {
+    let snapshot = if live_editors.iter().any(|label| label != requester) {
+        let _guard = lock.lock();
+        read_session_snapshot_at(&config_dir())
+    } else {
+        SessionSnapshot::default()
+    };
+    list_recoveries_at(&recovery_dir(), requester, live_editors, &snapshot)
+}
+
+// Only running editors can restore a persisted shard. A failed window launch
+// or stale shard must leave its drafts available to the recovery prompt.
+fn other_editor_claims<'a>(
+    requester: &str,
+    live_editors: &[String],
+    snapshot: &'a SessionSnapshot,
+) -> HashSet<&'a str> {
+    let mut claims = HashSet::new();
+    for label in live_editors.iter().filter(|label| *label != requester) {
+        let Some(tabs) = snapshot
+            .windows
+            .get(label)
+            .and_then(|shard| shard.payload.get("hotExitTabs"))
+            .and_then(|tabs| tabs.as_array())
+        else {
+            continue;
+        };
+        // Match sessionRestore.ts: one malformed tab invalidates the whole list.
+        if !tabs.iter().all(|tab| match tab["kind"].as_str() {
+            Some("untitled") => true,
+            Some("file") => tab["path"].as_str().is_some_and(|path| !path.is_empty()),
+            _ => false,
+        }) {
+            continue;
+        }
+        claims.extend(tabs.iter().filter_map(|tab| tab["recoveryKey"].as_str()));
+    }
+    claims
+}
+
+fn list_recoveries_at(
+    dir: &Path,
+    requester: &str,
+    live_editors: &[String],
+    snapshot: &SessionSnapshot,
+) -> Result<Vec<RecoveryRecord>, String> {
     if !dir.exists() {
         return Ok(vec![]);
     }
+    let claimed = other_editor_claims(requester, live_editors, snapshot);
     let mut records = Vec::new();
-    for entry in fs::read_dir(&dir).map_err(|e| e.to_string())? {
+    for entry in fs::read_dir(dir).map_err(|e| e.to_string())? {
         let entry = entry.map_err(|e| e.to_string())?;
         if !entry.file_type().map_err(|e| e.to_string())?.is_file() {
             continue;
@@ -76,7 +126,7 @@ pub fn list_recoveries() -> Result<Vec<RecoveryRecord>, String> {
         let name = entry.file_name().to_string_lossy().into_owned();
         // Atomic writes stage a hidden tempfile in this directory; a crash can
         // leave one behind, and it is not a draft the user can restore.
-        if name.starts_with('.') {
+        if name.starts_with('.') || claimed.contains(name.as_str()) {
             continue;
         }
         // Read only the header: listing a large draft must never load its body.
@@ -225,6 +275,74 @@ mod tests {
     }
 
     #[test]
+    fn recovery_listing_protects_only_drafts_claimed_by_other_live_windows() {
+        let root = tempfile::tempdir().unwrap();
+        let drafts = root.path().join("recovery");
+        fs::create_dir(&drafts).unwrap();
+        let path = root.path().join("sample.md");
+        let session = serde_json::json!({
+            "schema": crate::workspace::SESSION_SCHEMA_VERSION,
+            "windows": {
+                "main": {"payload": {"hotExitTabs": [
+                    {"kind": "untitled", "recoveryKey": "mine"}
+                ]}},
+                "editor-1": {"payload": {"hotExitTabs": [
+                    {"kind": "file", "path": path, "recoveryKey": "named"},
+                    {"kind": "untitled", "recoveryKey": "untitled"},
+                    {"kind": "file", "path": path, "recoveryKey": null}
+                ]}},
+                "editor-2": {"payload": {"hotExitTabs": [
+                    {"kind": "untitled", "recoveryKey": "not-created"}
+                ]}},
+                "editor-3": {"payload": {"hotExitTabs": [
+                    {"kind": "untitled", "recoveryKey": "invalid-list"},
+                    {"kind": "file"}
+                ]}}
+            }
+        });
+        fs::write(
+            root.path().join(crate::workspace::SESSION_FILE_NAME),
+            session.to_string(),
+        )
+        .unwrap();
+        let header = serde_json::json!({"path": path});
+        for key in ["named", "orphan"] {
+            fs::write(drafts.join(key), format!("{HEADER_MAGIC}{header}\ndraft")).unwrap();
+        }
+        for key in ["mine", "untitled", "not-created", "invalid-list"] {
+            fs::write(drafts.join(key), "draft").unwrap();
+        }
+        let snapshot = read_session_snapshot_at(root.path());
+        let keys = |editors: &[String]| {
+            list_recoveries_at(&drafts, "main", editors, &snapshot)
+                .unwrap()
+                .into_iter()
+                .map(|r| r.key)
+                .collect::<Vec<_>>()
+        };
+        let editors = ["main".into(), "editor-3".into(), "editor-1".into()];
+        assert_eq!(
+            keys(&editors),
+            ["invalid-list", "mine", "not-created", "orphan"]
+        );
+        assert_eq!(
+            keys(&editors[..2]),
+            [
+                "invalid-list",
+                "mine",
+                "named",
+                "not-created",
+                "orphan",
+                "untitled"
+            ]
+        );
+    }
+
+    fn list_for_single_window() -> Result<Vec<RecoveryRecord>, String> {
+        list_recoveries("main", &["main".into()], &SessionFileLock::default())
+    }
+
+    #[test]
     fn recovery_roundtrip_keeps_the_document_path() {
         let _guard = config_env_guard();
         let dir = tmp("recovery");
@@ -236,7 +354,7 @@ mod tests {
         write_recovery("_notes_one.md".into(), path.clone(), "newer draft".into()).unwrap();
         // A crash-leftover staging file must not be offered as a record.
         fs::write(dir.join(".tmp012345"), "garbage").unwrap();
-        let listed = list_recoveries().unwrap();
+        let listed = list_for_single_window().unwrap();
         assert_eq!(listed.len(), 1);
         assert_eq!(listed[0].key, "_notes_one.md");
         assert_eq!(listed[0].label, "/notes/one.md");
@@ -245,7 +363,7 @@ mod tests {
         assert_eq!(read.path, path);
         assert_eq!(read.contents, "newer draft");
         clear_recovery("_notes_one.md".into()).unwrap();
-        assert!(list_recoveries().unwrap().is_empty());
+        assert!(list_for_single_window().unwrap().is_empty());
         std::env::remove_var("OMD_RECOVERY_DIR");
         fs::remove_dir_all(dir).ok();
     }
@@ -258,7 +376,7 @@ mod tests {
         std::env::set_var("OMD_RECOVERY_DIR", &dir);
         fs::write(dir.join("untitled_1"), "old draft").unwrap();
 
-        let listed = list_recoveries().unwrap();
+        let listed = list_for_single_window().unwrap();
         assert_eq!(listed.len(), 1);
         assert_eq!(listed[0].path, None);
         let read = read_recovery("untitled_1".into()).unwrap();
@@ -299,7 +417,7 @@ mod tests {
         let huge = "x".repeat(2 * 1024 * 1024);
         fs::write(dir.join("untitled_1"), &huge).unwrap();
 
-        let listed = list_recoveries().unwrap();
+        let listed = list_for_single_window().unwrap();
         assert_eq!(listed.len(), 1);
         assert_eq!(listed[0].path, None);
         assert_eq!(read_recovery("untitled_1".into()).unwrap().contents, huge);

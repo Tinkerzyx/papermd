@@ -27,11 +27,19 @@ export interface AutosaveScheduler {
   /** Arms (or re-arms) one tab's timer; tab switches never touch other tabs. */
   readonly schedule: (tabId: number) => void
   readonly cancel: (tabId: number) => void
+  /** At most one pending decision per tab. Disposing the host invalidates it. */
+  readonly pause: (tabId: number) => AutosavePause | null
   readonly dispose: () => void
+}
+
+interface AutosavePause {
+  readonly isCurrent: () => boolean
+  readonly resume: () => void
 }
 
 export function createAutosaveScheduler(deps: AutosaveSchedulerDeps): AutosaveScheduler {
   const timers = new Map<number, ReturnType<typeof setTimeout>>()
+  const paused = new Map<number, AutosavePause>()
   /** True while a fired timer re-reads state, so its own materialize cannot re-arm. */
   let evaluating = false
 
@@ -61,7 +69,7 @@ export function createAutosaveScheduler(deps: AutosaveSchedulerDeps): AutosaveSc
   function schedule(tabId: number): void {
     // A materialize triggered by the fire-time flush is the same edit, not a
     // new one; re-arming here would leave a pointless trailing timer behind.
-    if (evaluating) return
+    if (evaluating || paused.has(tabId)) return
     if (deps.getAutosaveMs() <= 0) return
     cancel(tabId)
     timers.set(tabId, setTimeout(() => {
@@ -75,12 +83,31 @@ export function createAutosaveScheduler(deps: AutosaveSchedulerDeps): AutosaveSc
     }, deps.getAutosaveMs()))
   }
 
+  // Materialization and React dirty-state effects can both schedule a fresh
+  // timer while a native sheet is open. Block both, without pausing recovery.
+  function pause(tabId: number): AutosavePause | null {
+    if (paused.has(tabId)) return null
+    cancel(tabId)
+    const hold: AutosavePause = {
+      isCurrent: () => paused.get(tabId) === hold,
+      resume: () => {
+        if (!hold.isCurrent()) return
+        paused.delete(tabId)
+        if (deps.store.isTabDirty(tabId)) schedule(tabId)
+      },
+    }
+    paused.set(tabId, hold)
+    return hold
+  }
+
   return {
+    pause,
     schedule,
     cancel,
     dispose: () => {
       for (const timer of timers.values()) clearTimeout(timer)
       timers.clear()
+      paused.clear()
     },
   }
 }

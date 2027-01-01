@@ -83,9 +83,17 @@ describe("native menu ↔ TS command/shortcut wiring", () => {
     ])
   })
 
+  it("registers Quit as a native command with the standard macOS accelerator", () => {
+    // Predefined Quit sends terminate: directly and skips our session flush.
+    // Keep Cmd+Q native, without adding a Ctrl+Q binding to the other hosts.
+    expect(menuItems().filter(item => item.id === "quit")).toEqual([
+      { id: "quit", accelerator: "CmdOrCtrl+Q" },
+    ])
+  })
+
   it("menu accelerators match the window shortcut labels for the same command", () => {
     for (const item of menuItems()) {
-      if (isNativeWindowItem(item.id)) continue
+      if (isNativeWindowItem(item.id) || item.id === "quit") continue
       if (!item.accelerator) continue
       const commandId = MENU_TO_COMMAND[item.id]
       const expected = shortcutDisplay(commandId)

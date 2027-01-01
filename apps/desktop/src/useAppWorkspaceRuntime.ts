@@ -230,7 +230,7 @@ export function useAppWorkspaceRuntime(input: AppWorkspaceRuntimeInput) {
     setOpeningProgress,
     revealFolder,
     rememberRecent,
-    cancelAutosave: tabId => autosave.cancel(tabId),
+    autosave,
     clearTabNotice: tabId => setLargeDocNotice(null, tabId),
   }), [])
   resetTabDocumentRef.current = views.resetTabDocument

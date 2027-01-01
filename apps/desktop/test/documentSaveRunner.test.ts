@@ -19,6 +19,7 @@ import {
 } from "../src/workspace"
 import type { NormalizationByTab } from "../src/normalizationState"
 import type { SaveDocumentResult } from "../src/desktopServices"
+import { createRecoveryWriter, RECOVERY_DEBOUNCE_MS } from "../src/recoveryWriter"
 import { versionFor } from "./fakeDisk"
 
 const TAB_ID = 1
@@ -195,6 +196,8 @@ describe("createGuardedDocumentSaver save baseline", () => {
     // 基线仍是已写盘的快照：tab 保持脏态（late edit 未保存）。
     expect(sessionSavedContents(fx.tab())).toBe("mine")
     expect(sessionDirty(fx.tab(), syncedDoc)).toBe(true)
+    expect(fx.cancelPendingRecovery).not.toHaveBeenCalled()
+    expect(fx.clearRecovery).not.toHaveBeenCalled()
   })
 
   it("drops the old recovery record after save-as moves the tab's identity", async () => {
@@ -221,15 +224,55 @@ describe("createGuardedDocumentSaver save baseline", () => {
       .toBeLessThan(fx.clearRecovery.mock.invocationCallOrder[1])
   })
 
-  it("clears only the current record when the path does not change", async () => {
-    const fx = makeRunner("mine")
+  it.each(["explicit", "autosave"] as const)("prevents a pending draft from resurfacing after %s save", async trigger => {
+    vi.useFakeTimers()
+    try {
+      const fx = makeRunner("mine")
+      const key = recoveryKey(fx.tab())
+      const records = new Map([[key, "older edit"]])
+      const writer = createRecoveryWriter()
+      fx.cancelPendingRecovery.mockImplementation(writer.forget)
+      fx.clearRecovery.mockImplementation((id: string) => records.delete(id))
+      await writer.save({ tabId: TAB_ID, key, path: PATH, contents: "mine" }, {
+        write: async (id, _path, text) => { records.set(id, text) },
+        reportError: vi.fn(),
+      })
 
-    await fx.saveFile(TAB_ID, "explicit")
+      await fx.saveFile(TAB_ID, trigger)
+      await vi.advanceTimersByTimeAsync(RECOVERY_DEBOUNCE_MS)
+      expect(records.has(key)).toBe(false)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it("waits for an in-flight recovery write before clearing a saved record on the same path", async () => {
+    const fx = makeRunner("mine")
+    let release!: () => void
+    const pending = new Promise<void>(resolve => { release = resolve })
+    fx.cancelPendingRecovery.mockReturnValue(pending)
+
+    const saving = fx.saveFile(TAB_ID, "explicit")
+    await vi.waitFor(() => expect(fx.syncDoc).toHaveBeenCalledOnce())
+    expect(fx.clearRecovery).not.toHaveBeenCalled()
+    release()
+    await saving
 
     expect(fx.clearRecovery).toHaveBeenCalledTimes(1)
     expect(fx.clearRecovery).toHaveBeenCalledWith(
       recoveryKey(createFileSession(TAB_ID, PATH, BASELINE, versionFor(PATH, BASELINE))),
     )
-    expect(fx.cancelPendingRecovery).not.toHaveBeenCalled()
+    expect(fx.cancelPendingRecovery).toHaveBeenCalledWith(TAB_ID)
+  })
+
+  it("keeps the draft if a new same-path edit lands while the old write settles", async () => {
+    const fx = makeRunner("mine")
+    fx.cancelPendingRecovery.mockImplementation(async () => {
+      await Promise.resolve()
+      fx.editor.edit("mine + later")
+    })
+    await fx.saveFile(TAB_ID, "explicit")
+    expect(fx.clearRecovery).not.toHaveBeenCalled()
+    expect(sessionSavedContents(fx.tab())).toBe("mine")
   })
 })
