@@ -2,10 +2,11 @@
 
 [Tracking issue #1](https://github.com/Tinkerzyx/papermd/issues/1) · [Feature guide](./papermd.md) · [Sample](./sample/chapter.md) · [Manual QA](../manual-qa.md)
 
-PaperMd 0.1.10 is a derivative of Zuixi/oh-my-md at `ef82285`. The first
-PaperMd snapshot is tagged `papermd-baseline-0.1.10`. Its macOS build has
-been exercised locally. The Windows installer, runtime and desktop Word checks
-are open until real hardware results are recorded. Keep one shared source tree.
+PaperMd 0.1.11 shares a source tree across macOS and Windows x64. The
+original snapshot is tagged `papermd-baseline-0.1.10` and derives from
+Zuixi/oh-my-md at `ef82285`. The baseline commands below reproduce the
+original handoff. For a new verification, substitute the exact candidate
+commit for the baseline tag and record it in the tracking issue.
 
 ## Start on a Windows x64 machine
 

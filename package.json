@@ -2,7 +2,7 @@
   "name": "papermd",
   "description": "PaperMd, a locally maintained derivative of oh-my-md for academic writing",
   "private": true,
-  "version": "0.1.10",
+  "version": "0.1.11",
   "packageManager": "pnpm@11.22.0",
   "scripts": {
     "dev": "node scripts/task.mjs dev",

@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented here, generated from conventional commits.
 
+## PaperMd 0.1.11
+
+- Align Windows x64 font metrics, document grids, scaled PNG output, installer artwork, offline notices and Open With registration with the shared PaperMd editor.
+- Keep pending close decisions separate from autosave. Preserve newer edits during save, restore the active caret and avoid duplicate recovery prompts across windows.
+- Flush macOS Quit through the session save flow and retain the final Windows workspace on normal exit.
+- See [macOS verification](https://github.com/Tinkerzyx/papermd/issues/1#issuecomment-8268583780) and [Windows verification](https://github.com/Tinkerzyx/papermd/issues/1#issuecomment-8270215197) for the shared candidate before the version change.
+
 ## v0.1.10 - 2026-12-10
 
 ### Features
